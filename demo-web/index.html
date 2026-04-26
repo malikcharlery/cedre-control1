@@ -1,0 +1,4375 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Contrôle véhicule - Demo</title>
+  <style>
+    :root {
+      --bg: #f7faf4;
+      --ink: #34373d;
+      --muted: #6a707a;
+      --line: #e3e8dc;
+      --soft: #f1f6eb;
+      --brand: #8BC34A;
+      --brand-dark: #6da232;
+      --brand-ink: #23310f;
+      --danger: #b42318;
+      --ok: #e8f6d9;
+      --shadow: 0 20px 50px rgba(52, 55, 61, 0.08);
+      --shadow-soft: 0 8px 24px rgba(52, 55, 61, 0.055);
+      --ios-blur: saturate(180%) blur(18px);
+      --app-height: 100dvh;
+      --footer-space: 160px;
+      --top-height: 108px;
+      --keyboard-inset: 0px;
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #ffffff 0%, var(--bg) 54%, #eef5e8 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, Helvetica, sans-serif;
+      height: var(--app-height);
+      letter-spacing: 0;
+      margin: 0;
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .phone {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdf8 46%, #ffffff 100%);
+      box-shadow: var(--shadow);
+      height: var(--app-height);
+      margin: 0 auto;
+      max-width: 480px;
+      min-height: var(--app-height);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top {
+      -webkit-backdrop-filter: var(--ios-blur);
+      backdrop-filter: var(--ios-blur);
+      background: rgba(255, 255, 255, 0.9);
+      border-bottom: 1px solid rgba(227, 232, 220, 0.72);
+      box-shadow: 0 10px 28px rgba(52, 55, 61, 0.045);
+      padding: 14px 18px 11px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .admin-button {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      display: none;
+      font-size: 12px;
+      font-weight: 900;
+      min-height: 32px;
+      padding: 7px 10px;
+      position: absolute;
+      right: 14px;
+      top: 16px;
+      width: auto;
+    }
+
+    .admin-button.visible {
+      display: block;
+    }
+
+    .top-line {
+      align-items: center;
+      display: grid;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .brand-lockup {
+      align-items: center;
+      display: grid;
+      gap: 7px;
+      justify-content: center;
+      justify-items: center;
+      min-width: 0;
+    }
+
+    .logo-shell {
+      align-items: center;
+      display: flex;
+      justify-content: center;
+      min-height: 42px;
+    }
+
+    .company-logo {
+      display: block;
+      height: 40px;
+      object-fit: contain;
+      width: 126px;
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+      min-width: 0;
+    }
+
+    .brand {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .step {
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 0;
+      padding: 4px 10px;
+    }
+
+    .progress {
+      background: var(--soft);
+      border-radius: 999px;
+      height: 8px;
+      margin-top: 11px;
+      overflow: hidden;
+    }
+
+    .progress span {
+      background: var(--brand);
+      border-radius: 999px;
+      box-shadow: 0 0 0 1px rgba(104, 159, 56, 0.14) inset;
+      display: block;
+      height: 100%;
+      transition: width 180ms ease;
+      width: 14%;
+    }
+
+    .screen {
+      display: none;
+      height: calc(var(--app-height) - var(--top-height));
+      -webkit-overflow-scrolling: touch;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 18px 18px calc(var(--footer-space) + var(--keyboard-inset) + var(--safe-bottom) + 24px);
+      scroll-padding-bottom: calc(var(--footer-space) + var(--keyboard-inset) + var(--safe-bottom) + 24px);
+      scroll-padding-top: 18px;
+    }
+
+    .screen.active {
+      animation: screenIn 180ms ease-out;
+      display: block;
+    }
+
+    .driver-screen h1,
+    .control-screen h1,
+    .problem-screen h1,
+    [data-screen="photos"] h1,
+    [data-screen="photos"] .hint {
+      text-align: center;
+    }
+
+    .driver-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+      padding: 20px;
+    }
+
+    .driver-card input {
+      background: #f8faf6;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 900;
+      min-height: 62px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .known-info {
+      background: var(--soft);
+      border-radius: 20px;
+      color: var(--brand-ink);
+      display: grid;
+      gap: 4px;
+      font-size: 18px;
+      font-weight: 900;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .known-info.ok {
+      background: var(--ok);
+    }
+
+    .known-info span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .problem-screen,
+    .assets-screen {
+      padding-bottom: calc(var(--footer-space) + var(--keyboard-inset) + var(--safe-bottom) + 62px);
+    }
+
+    @keyframes screenIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      color: var(--ink);
+      font-size: 31px;
+      line-height: 1.05;
+      margin: 0 0 8px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.3;
+      margin: 0 0 14px;
+    }
+
+    .control-screen {
+      display: none;
+    }
+
+    .control-screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .control-core {
+      display: grid;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .mileage-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(227, 232, 220, 0.88);
+      border-radius: 30px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      padding: 22px 18px 20px;
+      text-align: center;
+    }
+
+    .mileage-card label {
+      color: var(--muted);
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+
+    .mileage-input-wrap {
+      align-items: baseline;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .mileage-input-wrap input {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      color: var(--ink);
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1;
+      min-height: 58px;
+      padding: 0;
+      text-align: center;
+      width: min(260px, 74%);
+    }
+
+    .mileage-input-wrap input:focus-visible {
+      box-shadow: none;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .previous-mileage {
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 7px 11px;
+    }
+
+    .fuel-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(227, 232, 220, 0.88);
+      border-radius: 26px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .fuel-card .label {
+      text-align: center;
+    }
+
+    .stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .vehicle-search {
+      margin-bottom: 18px;
+    }
+
+    [data-screen="vehicle"] h1,
+    [data-screen="type"] h1 {
+      text-align: center;
+    }
+
+    .vehicle-search input {
+      font-size: 19px;
+      min-height: 58px;
+    }
+
+    .empty-result {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow-soft);
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 900;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .vehicle-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 5px;
+      min-height: 72px;
+      padding: 12px 14px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .vehicle-card.selected {
+      background: #fbfff6;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.18);
+    }
+
+    .vehicle-selected-card,
+    .phone-selected-card {
+      animation: screenIn 180ms ease-out;
+      background: #fbfff6;
+      border: 1px solid var(--brand);
+      border-radius: 28px;
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.14), var(--shadow-soft);
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .vehicle-selected-label,
+    .phone-selected-label {
+      background: var(--ok);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 7px 10px;
+    }
+
+    .phone-selected-value {
+      color: var(--ink);
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+
+    .vehicle-change,
+    .phone-change {
+      background: var(--soft);
+      border: 0;
+      border-radius: 16px;
+      color: var(--brand-ink);
+      font-size: 15px;
+      font-weight: 900;
+      min-height: 46px;
+      padding: 10px 14px;
+    }
+
+    .return-choice {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .return-choice-title {
+      color: var(--ink);
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .return-choice-actions {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .return-choice-actions button {
+      background: #f2f4f7;
+      border: 0;
+      border-radius: 18px;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 900;
+      min-height: 56px;
+    }
+
+    .return-choice-actions button.selected {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .prefill {
+      display: none;
+    }
+
+    .plate {
+      color: var(--ink);
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .model {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .type-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-rows: repeat(2, 1fr);
+      height: min(48svh, 350px);
+    }
+
+    .type-button {
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      color: var(--ink);
+      display: flex;
+      font-size: 32px;
+      font-weight: 900;
+      justify-content: center;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .type-button:active,
+    .type-button.selected {
+      background: #fbfff6;
+      border-color: var(--brand);
+      color: var(--brand-ink);
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.18);
+    }
+
+    .field {
+      display: grid;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    label,
+    .label {
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    input,
+    textarea {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 1px 0 rgba(52, 55, 61, 0.03);
+      color: var(--ink);
+      font-size: 24px;
+      font-weight: 900;
+      min-height: 66px;
+      padding: 14px 16px;
+      width: 100%;
+    }
+
+    textarea {
+      font-size: 18px;
+      font-weight: 800;
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .fuel {
+      display: grid;
+      gap: 9px;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .fuel button {
+      align-items: center;
+      background: #f7f8fa;
+      border: 0;
+      border-radius: 20px;
+      color: var(--muted);
+      display: grid;
+      font-size: 13px;
+      font-weight: 900;
+      gap: 8px;
+      justify-items: center;
+      min-height: 74px;
+      padding: 8px 5px;
+    }
+
+    .fuel-icon {
+      height: 30px;
+      width: 30px;
+    }
+
+    .fuel-icon path,
+    .fuel-icon rect,
+    .fuel-icon line {
+      stroke: currentColor;
+    }
+
+    .fuel-level {
+      background: #d0d5dd;
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+      width: 34px;
+    }
+
+    .fuel-level span {
+      background: currentColor;
+      display: block;
+      height: 100%;
+      width: var(--fuel-fill);
+    }
+
+    .zone button {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 900;
+      min-height: 62px;
+    }
+
+    .fuel button.selected {
+      background: var(--brand);
+      color: var(--brand-dark);
+      box-shadow: none;
+      transform: scale(0.98);
+    }
+
+    .zone button.selected {
+      background: #fbfff6;
+      border-color: var(--brand);
+      color: var(--brand-ink);
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.18);
+    }
+
+    .primary,
+    .secondary,
+    .ghost {
+      align-items: center;
+      border-radius: 18px;
+      display: flex;
+      font-size: 18px;
+      font-weight: 900;
+      gap: 10px;
+      justify-content: center;
+      min-height: 56px;
+      padding: 14px 18px;
+      width: 100%;
+    }
+
+    .primary {
+      background: var(--brand);
+      border: 0;
+      box-shadow: none;
+      color: var(--brand-ink);
+    }
+
+    .primary:active {
+      background: var(--brand-dark);
+    }
+
+    .secondary {
+      background: #f2f4f7;
+      border: 0;
+      box-shadow: none;
+      color: var(--ink);
+    }
+
+    .ghost {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      min-height: 42px;
+      padding: 8px 0;
+    }
+
+    .ghost:disabled {
+      color: #a3a9b2;
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .action-icon {
+      align-items: center;
+      border-radius: 50%;
+      display: inline-flex;
+      flex: 0 0 26px;
+      font-size: 17px;
+      font-weight: 900;
+      height: 26px;
+      justify-content: center;
+      width: 26px;
+    }
+
+    .ok-icon {
+      background: rgba(35, 49, 15, 0.14);
+      color: var(--brand-ink);
+    }
+
+    .anomaly-icon {
+      background: #fee4e2;
+      color: var(--danger);
+    }
+
+    .anomaly-button {
+      color: var(--danger);
+    }
+
+    .bottom {
+      -webkit-backdrop-filter: var(--ios-blur);
+      backdrop-filter: var(--ios-blur);
+      background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.92) 28%);
+      bottom: var(--keyboard-inset);
+      display: grid;
+      gap: 10px;
+      left: 50%;
+      max-width: 480px;
+      padding: 22px 18px calc(14px + var(--safe-bottom));
+      position: fixed;
+      transform: translateX(-50%);
+      transition: bottom 160ms ease, padding 160ms ease;
+      width: 100%;
+      z-index: 6;
+    }
+
+    body.keyboard-open .bottom {
+      background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.97) 18%);
+      padding-bottom: 12px;
+    }
+
+    .zone {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .problem-screen .field {
+      margin-bottom: 14px;
+    }
+
+    .problem-screen textarea {
+      min-height: 96px;
+      resize: none;
+    }
+
+    .problem-photo-preview.active {
+      display: block;
+      max-height: 164px;
+    }
+
+    .problem-photo-preview svg {
+      max-height: 142px;
+    }
+
+    .assets-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .assets-screen h1 {
+      text-align: center;
+    }
+
+    .asset-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .asset-title {
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .asset-options {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .asset-options button {
+      background: #f2f4f7;
+      border: 0;
+      border-radius: 18px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+      min-height: 52px;
+      padding: 10px;
+    }
+
+    .asset-options button.selected {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .asset-card input {
+      background: #f8faf6;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      font-size: 16px;
+      font-weight: 850;
+      min-height: 52px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .asset-card textarea {
+      font-size: 16px;
+      min-height: 70px;
+      resize: none;
+    }
+
+    .phone-picker {
+      display: grid;
+      gap: 10px;
+    }
+
+    .phone-picker input {
+      background: #f8faf6;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      min-height: 56px;
+      text-align: center;
+    }
+
+    .phone-dropdown {
+      display: grid;
+      gap: 8px;
+    }
+
+    .phone-dropdown button {
+      background: #f2f4f7;
+      border: 0;
+      border-radius: 18px;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 900;
+      min-height: 52px;
+      padding: 10px;
+    }
+
+    .phone-dropdown button.selected {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .photo-step {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .photo-name {
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .photo-progress {
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--brand-dark);
+      font-size: 16px;
+      font-weight: 900;
+      justify-self: center;
+      padding: 8px 12px;
+    }
+
+    .photo-helper {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 850;
+      line-height: 1.35;
+      margin-top: -6px;
+    }
+
+    .photo-guide {
+      background: linear-gradient(180deg, #fbfff6 0%, #ffffff 100%);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+      padding: 12px;
+    }
+
+    .photo-guide svg {
+      height: 150px;
+      margin: 0 auto;
+      max-width: 280px;
+    }
+
+    .truck-line {
+      fill: none;
+      stroke: var(--brand-dark);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 5;
+    }
+
+    .truck-soft {
+      fill: var(--soft);
+      stroke: var(--brand-dark);
+      stroke-linejoin: round;
+      stroke-width: 4;
+    }
+
+    .truck-accent {
+      fill: var(--brand);
+    }
+
+    .photo-preview {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      display: none;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    .photo-preview.active {
+      display: block;
+    }
+
+    .photo-preview img {
+      border-radius: 16px;
+      display: block;
+      max-height: 260px;
+      object-fit: cover;
+      width: 100%;
+    }
+
+    .camera-input {
+      height: 1px;
+      left: 0;
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      top: 0;
+      width: 1px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+    }
+
+    .thumbs {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(5, 1fr);
+      margin-top: 14px;
+    }
+
+    .thumb {
+      background: var(--soft);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 900;
+      min-height: 42px;
+      padding-top: 12px;
+      text-align: center;
+    }
+
+    .thumb.done {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .thumb.active {
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.22);
+      color: var(--brand-dark);
+    }
+
+    .photo-count {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 850;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .signature-box {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .signature-screen h1 {
+      text-align: center;
+    }
+
+    .signature-layout {
+      display: grid;
+      gap: 12px;
+    }
+
+    .signature-pad-wrap {
+      display: grid;
+      gap: 10px;
+      position: relative;
+    }
+
+    .signature-pad {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      height: 190px;
+      overscroll-behavior: contain;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      width: 100%;
+    }
+
+    .signature-placeholder {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 850;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+      text-align: center;
+      top: 82px;
+    }
+
+    .signature-pad.signed + .signature-placeholder,
+    .signature-pad.drawing + .signature-placeholder {
+      opacity: 0;
+    }
+
+    .signature-tools {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .signature-tools button {
+      min-height: 52px;
+    }
+
+    .summary {
+      background: var(--soft);
+      border-radius: 8px;
+      color: var(--muted);
+      display: grid;
+      font-size: 15px;
+      font-weight: 800;
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .summary strong {
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    .signature-summary {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow-soft);
+      gap: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .summary-title {
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 900;
+      padding: 12px 14px;
+    }
+
+    .summary-row {
+      align-items: center;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 11px 14px;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .summary-value {
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+      text-align: right;
+    }
+
+    .summary-status {
+      background: var(--ok);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 6px 10px;
+    }
+
+    .summary-status.issue {
+      background: #fff1f0;
+      color: var(--danger);
+    }
+
+    .history-filters {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .history-filter-row {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .history-filters input,
+    .history-filters select {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 850;
+      min-height: 52px;
+      padding: 11px 12px;
+      width: 100%;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .history-selection {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 12px;
+    }
+
+    .history-selection-row {
+      align-items: center;
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+    }
+
+    .history-check {
+      align-items: center;
+      color: var(--ink);
+      display: flex;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .history-check input {
+      box-shadow: none;
+      min-height: auto;
+      padding: 0;
+      width: 22px;
+      height: 22px;
+      accent-color: var(--brand);
+    }
+
+    .danger-button {
+      background: #fee4e2;
+      border: 0;
+      border-radius: 16px;
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 900;
+      min-height: 44px;
+      padding: 10px 12px;
+    }
+
+    .danger-button:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .history-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .history-card.selected {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.18);
+    }
+
+    .history-card-head {
+      align-items: start;
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .history-card-title {
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .history-card-subtitle,
+    .history-card-meta {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1.35;
+    }
+
+    .history-card-meta {
+      display: grid;
+      gap: 4px;
+    }
+
+    .history-badge {
+      background: var(--ok);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      flex: 0 0 auto;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 7px 10px;
+    }
+
+    .history-badge.issue {
+      background: #fff1f0;
+      color: var(--danger);
+    }
+
+    .history-empty {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 900;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .admin-screen {
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .admin-screen h1 {
+      color: var(--ink);
+      font-size: 30px;
+      letter-spacing: -0.7px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .admin-auth,
+    .admin-content {
+      animation: adminFadeIn 180ms ease-out;
+      display: grid;
+      gap: 18px;
+    }
+
+    .admin-auth.hidden,
+    .admin-content {
+      display: none;
+    }
+
+    .admin-content.visible {
+      display: grid;
+    }
+
+    .admin-segment {
+      background: var(--soft);
+      border-radius: 20px;
+      display: grid;
+      gap: 6px;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px;
+    }
+
+    .admin-segment button {
+      background: transparent;
+      border: 0;
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 900;
+      min-height: 46px;
+      padding: 10px 12px;
+    }
+
+    .admin-segment button.selected {
+      background: #ffffff;
+      box-shadow: 0 8px 18px rgba(52, 55, 61, 0.055);
+      color: var(--brand-ink);
+    }
+
+    .admin-view {
+      animation: adminFadeIn 160ms ease-out;
+      display: none;
+      gap: 18px;
+    }
+
+    .admin-view.visible {
+      display: grid;
+    }
+
+    .admin-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(227, 232, 220, 0.82);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 4px;
+      overflow: hidden;
+      padding: 6px 0;
+    }
+
+    .admin-section-title {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 850;
+      letter-spacing: -0.2px;
+      margin: 8px 4px 8px;
+      text-align: left;
+    }
+
+    .admin-section-head {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .admin-count {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .admin-row {
+      align-items: center;
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+      min-height: 58px;
+      padding: 12px 18px;
+    }
+
+    .admin-row + .admin-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .admin-row-main {
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 800;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-row-sub {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      margin-top: 3px;
+    }
+
+    .admin-delete {
+      background: #fff1f0;
+      border: 0;
+      border-radius: 999px;
+      color: var(--danger);
+      flex: 0 0 auto;
+      font-size: 14px;
+      font-weight: 850;
+      min-height: 42px;
+      padding: 10px 14px;
+    }
+
+    .admin-add {
+      background: transparent;
+      border: 0;
+      color: var(--brand-dark);
+      font-size: 17px;
+      font-weight: 850;
+      min-height: 54px;
+      padding: 14px 18px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .admin-form {
+      animation: adminFadeIn 160ms ease-out;
+      display: none;
+      gap: 10px;
+      padding: 12px 18px 16px;
+    }
+
+    .admin-form.visible {
+      display: grid;
+    }
+
+    .admin-form input {
+      background: #f8faf6;
+      border: 0;
+      border-radius: 18px;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 850;
+      min-height: 56px;
+      padding: 12px 16px;
+    }
+
+    .admin-form .primary,
+    .admin-validate {
+      background: var(--brand);
+      border: 0;
+      border-radius: 18px;
+      color: var(--brand-ink);
+      font-size: 17px;
+      font-weight: 850;
+      min-height: 54px;
+      padding: 13px 16px;
+    }
+
+    .admin-empty {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 750;
+      padding: 16px 18px;
+    }
+
+    .admin-history-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(227, 232, 220, 0.82);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 14px;
+      margin-bottom: 10px;
+      padding: 14px;
+    }
+
+    .admin-history-card.selected {
+      box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.18), var(--shadow-soft);
+    }
+
+    .admin-report-head {
+      align-items: flex-start;
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .admin-report-title {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.25px;
+      line-height: 1.15;
+    }
+
+    .admin-report-status {
+      background: var(--ok);
+      border-radius: 999px;
+      color: var(--brand-ink);
+      flex: 0 0 auto;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 7px 10px;
+    }
+
+    .admin-report-status.issue {
+      background: #fff1f0;
+      color: var(--danger);
+    }
+
+    .admin-report-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-report-field {
+      background: var(--soft);
+      border-radius: 16px;
+      display: grid;
+      gap: 3px;
+      min-height: 58px;
+      padding: 10px 12px;
+    }
+
+    .admin-report-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 850;
+    }
+
+    .admin-report-value {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-return {
+      background: var(--soft);
+      border: 0;
+      border-radius: 18px;
+      color: var(--brand-ink);
+      font-size: 17px;
+      font-weight: 850;
+      min-height: 54px;
+      padding: 13px 16px;
+      width: 100%;
+    }
+
+    @keyframes adminFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.985) translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .success {
+      align-items: center;
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+      padding-top: 42px;
+      text-align: center;
+    }
+
+    .success-mark {
+      align-items: center;
+      background: var(--ok);
+      border-radius: 50%;
+      color: var(--brand);
+      display: flex;
+      font-size: 48px;
+      font-weight: 900;
+      height: 104px;
+      justify-content: center;
+      width: 104px;
+    }
+
+    .error {
+      background: #fff1f0;
+      border: 2px solid #fecdca;
+      border-radius: 8px;
+      color: var(--danger);
+      display: none;
+      font-size: 16px;
+      font-weight: 900;
+      margin-bottom: 14px;
+      padding: 12px;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .field-invalid {
+      animation: invalidPulse 220ms ease;
+      border-color: #fecdca !important;
+      box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.12) !important;
+    }
+
+    @keyframes invalidPulse {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      35% {
+        transform: translateX(-4px);
+      }
+      70% {
+        transform: translateX(4px);
+      }
+    }
+
+    .report {
+      background: #ffffff;
+      display: none;
+      margin: 0 auto;
+      max-width: 780px;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .report.visible {
+      display: block;
+    }
+
+    body.report-open {
+      height: auto;
+      overflow: auto;
+      position: static;
+    }
+
+    .report-actions {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 20px;
+    }
+
+    .report-header {
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+    }
+
+    .report-logo {
+      height: 42px;
+      object-fit: contain;
+      width: 118px;
+    }
+
+    .report-title {
+      margin: 0;
+      text-align: right;
+    }
+
+    .report-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow-soft);
+      margin: 14px 0;
+      padding: 16px;
+    }
+
+    .report-card img {
+      border-radius: 8px;
+      display: block;
+      max-height: 260px;
+      object-fit: contain;
+      width: 100%;
+    }
+
+    button,
+    input,
+    textarea {
+      transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease, transform 160ms ease;
+    }
+
+    button:active {
+      opacity: 0.82;
+      transform: scale(0.985);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      border-color: var(--brand-dark);
+      box-shadow: 0 0 0 4px rgba(139, 195, 74, 0.22);
+      outline: none;
+    }
+
+    .report-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    .report-table td,
+    .report-table th {
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      padding: 10px 4px;
+      text-align: left;
+    }
+
+    @media (min-width: 700px) {
+      body {
+        padding: 28px 0;
+      }
+
+      .phone {
+        border-radius: 28px;
+        min-height: 860px;
+        overflow: hidden;
+      }
+
+      .bottom {
+        border-radius: 0 0 28px 28px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      .phone {
+        display: none !important;
+      }
+
+      .report {
+        display: block !important;
+        max-width: none;
+        padding: 0;
+      }
+
+      .report-actions {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" id="app">
+    <header class="top">
+      <button class="admin-button" id="adminAccessButton" type="button">Admin</button>
+      <div class="top-line">
+        <div class="brand-lockup">
+          <div class="logo-shell">
+            <img class="company-logo" src="./logo-cedre-hd.png" alt="Cèdre" />
+          </div>
+          <div class="brand-copy">
+            <div class="brand">Contrôle véhicule</div>
+            <div class="step" id="stepLabel">Etape 1</div>
+          </div>
+        </div>
+      </div>
+      <div class="progress"><span id="progress"></span></div>
+    </header>
+
+    <section class="screen" data-screen="vehicle">
+      <h1>Choisir véhicule</h1>
+      <div class="vehicle-search">
+        <input
+          id="vehicleSearch"
+          type="search"
+          inputmode="search"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="Plaque (ex: AB)"
+        />
+      </div>
+      <div class="error" id="vehicleError"></div>
+      <div class="stack" id="vehicles"></div>
+    </section>
+
+    <section class="screen active" data-screen="type">
+      <h1>Départ / Retour</h1>
+      <div class="error" id="typeError"></div>
+      <div class="type-grid">
+        <button class="type-button" data-type="departure" type="button">Départ</button>
+        <button class="type-button" data-type="return" type="button">Retour</button>
+      </div>
+    </section>
+
+    <section class="screen control-screen" data-screen="express">
+      <h1>Contrôle</h1>
+      <p class="hint">Km et carburant.</p>
+      <div class="error" id="expressError"></div>
+      <div class="control-core">
+        <div class="mileage-card">
+          <label for="mileage">Kilométrage</label>
+          <div class="mileage-input-wrap">
+            <input id="mileage" inputmode="numeric" min="0" type="number" value="48250" />
+            <span class="unit">km</span>
+          </div>
+          <div class="previous-mileage">Avant 47 920 km</div>
+        </div>
+        <div class="fuel-card">
+          <div class="label">Carburant</div>
+          <div class="fuel">
+            <button data-fuel="empty" style="--fuel-fill: 6%" type="button" aria-label="Vide">
+              <svg class="fuel-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M9 28V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v22" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M11 12h8" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M21 9h3l3 4v11a3 3 0 0 1-3 3" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Vide</span>
+              <span class="fuel-level"><span></span></span>
+            </button>
+            <button data-fuel="quarter" style="--fuel-fill: 25%" type="button" aria-label="1/4">
+              <svg class="fuel-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M9 28V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v22" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M11 12h8" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M21 9h3l3 4v11a3 3 0 0 1-3 3" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>1/4</span>
+              <span class="fuel-level"><span></span></span>
+            </button>
+            <button class="selected" data-fuel="half" style="--fuel-fill: 50%" type="button" aria-label="1/2">
+              <svg class="fuel-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M9 28V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v22" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M11 12h8" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M21 9h3l3 4v11a3 3 0 0 1-3 3" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>1/2</span>
+              <span class="fuel-level"><span></span></span>
+            </button>
+            <button data-fuel="threeQuarter" style="--fuel-fill: 75%" type="button" aria-label="3/4">
+              <svg class="fuel-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M9 28V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v22" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M11 12h8" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M21 9h3l3 4v11a3 3 0 0 1-3 3" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>3/4</span>
+              <span class="fuel-level"><span></span></span>
+            </button>
+            <button data-fuel="full" style="--fuel-fill: 100%" type="button" aria-label="Plein">
+              <svg class="fuel-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M9 28V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v22" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M11 12h8" fill="none" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M21 9h3l3 4v11a3 3 0 0 1-3 3" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Plein</span>
+              <span class="fuel-level"><span></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen problem-screen" data-screen="problem">
+      <h1>Problème</h1>
+      <div class="error" id="problemError"></div>
+      <div class="zone" id="zones"></div>
+      <div class="field">
+        <label for="comment">Commentaire <span class="sub">(optionnel)</span></label>
+        <textarea id="comment" maxlength="140" placeholder="Commentaire"></textarea>
+      </div>
+      <div class="field">
+        <button class="secondary" id="problemPhoto" type="button">Ajouter photo</button>
+        <input class="camera-input" id="problemPhotoInput" type="file" accept="image/*" capture="environment" />
+        <div class="photo-preview problem-photo-preview" id="problemPhotoPreview"></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="photos">
+      <h1>Photos</h1>
+      <p class="hint">Prendre une photo</p>
+      <div class="photo-step">
+        <div class="photo-progress" id="photoProgress">Photo 1/5</div>
+        <div class="photo-name" id="photoName">Face avant</div>
+        <div class="photo-helper" id="photoHelper">Cadrez véhicule.</div>
+        <div class="photo-guide" id="photoGuide"></div>
+        <div class="photo-preview" id="photoPreview"></div>
+        <input class="camera-input" id="guidedPhotoInput" type="file" accept="image/*" capture="environment" />
+      </div>
+      <div class="error" id="photoError"></div>
+      <div class="thumbs" id="photoThumbs"></div>
+      <div class="photo-count" id="photoCount">0/5 photo</div>
+    </section>
+
+    <section class="screen assets-screen" data-screen="assets">
+      <h1>Matériels</h1>
+      <div class="error" id="assetsError"></div>
+      <div class="assets-list" id="assetsList"></div>
+    </section>
+
+    <section class="screen driver-screen" data-screen="driver">
+      <h1>Chauffeur</h1>
+      <div class="error" id="driverError"></div>
+      <div class="driver-card" id="driverCard"></div>
+    </section>
+
+    <section class="screen signature-screen" data-screen="signature">
+      <div class="error" id="signatureError"></div>
+      <div class="signature-layout">
+        <div class="summary" id="signatureSummary"></div>
+        <h1>Signature</h1>
+        <div class="signature-box" id="signatureBox">
+          <div class="signature-pad-wrap">
+            <canvas class="signature-pad" id="signatureCanvas"></canvas>
+            <div class="signature-placeholder">Signer ici</div>
+          </div>
+          <div class="signature-tools">
+            <button class="secondary" id="clearSignature" type="button">Effacer</button>
+            <button class="primary" id="confirmSignature" type="button">Valider</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="confirm">
+      <div class="success">
+        <div class="success-mark">✓</div>
+        <h1>Contrôle enregistré</h1>
+        <div class="summary" id="confirmSummary"></div>
+      </div>
+    </section>
+
+    <section class="screen admin-screen" data-screen="admin">
+      <h1>Admin</h1>
+
+      <div class="admin-auth" id="adminAuthPanel">
+        <form class="admin-form visible" id="adminLoginForm">
+          <input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Mot de passe" required />
+          <button class="primary" type="submit">Valider</button>
+        </form>
+        <div class="error" id="adminPasswordError"></div>
+      </div>
+
+      <div class="admin-content" id="adminContentPanel">
+        <div class="admin-segment" role="tablist" aria-label="Navigation admin">
+          <button class="selected" data-admin-view="management" type="button">Gestion</button>
+          <button data-admin-view="reports" type="button">Rapports</button>
+        </div>
+
+        <div class="admin-view visible" id="adminManagementView">
+          <section>
+          <div class="admin-section-head">
+            <h2 class="admin-section-title">Véhicules</h2>
+            <span class="admin-count" id="adminVehicleCount">0</span>
+          </div>
+          <div class="admin-card">
+            <div class="admin-list" id="adminVehicleList"></div>
+            <button class="admin-add" id="showVehicleForm" type="button">+ Ajouter</button>
+            <form class="admin-form" id="vehicleAdminForm">
+              <input id="vehiclePlateInput" autocomplete="off" autocapitalize="characters" placeholder="Plaque" required />
+              <button class="admin-validate" type="submit">Valider</button>
+            </form>
+          </div>
+        </section>
+
+        <section>
+          <div class="admin-section-head">
+            <h2 class="admin-section-title">Téléphones</h2>
+            <span class="admin-count" id="adminPhoneCount">0</span>
+          </div>
+          <div class="admin-card">
+            <div class="admin-list" id="adminPhoneList"></div>
+            <button class="admin-add" id="showPhoneForm" type="button">+ Ajouter</button>
+            <form class="admin-form" id="phoneAdminForm">
+              <input id="phoneNumberInput" autocomplete="off" inputmode="tel" placeholder="Numéro" required />
+              <button class="admin-validate" type="submit">Valider</button>
+            </form>
+          </div>
+        </section>
+
+        </div>
+
+        <div class="admin-view" id="adminReportsView">
+          <section id="adminReportsSection">
+            <h2 class="admin-section-title">Rapports</h2>
+            <div class="history-filters">
+              <input id="historySearch" type="search" inputmode="search" autocomplete="off" placeholder="Plaque, véhicule ou chauffeur" />
+              <div class="history-filter-row">
+                <select id="historyTypeFilter" aria-label="Filtrer par type">
+                  <option value="">Départ / retour</option>
+                  <option value="departure">Départ</option>
+                  <option value="return">Retour</option>
+                </select>
+                <input id="historyDateFilter" type="date" aria-label="Filtrer par date" />
+              </div>
+            </div>
+            <div class="history-selection" id="historySelection"></div>
+            <div class="history-list" id="historyList"></div>
+          </section>
+        </div>
+
+        <button class="admin-return" id="adminReturnButton" type="button">Retour</button>
+      </div>
+    </section>
+
+    <nav class="bottom" id="actions"></nav>
+  </main>
+
+  <section class="report" id="report"></section>
+
+  <script>
+    const currentUser = {
+      id: "user_demo_1",
+      name: "Alex Martin",
+      role: "driver"
+    };
+
+    const defaultVehicles = [
+      { id: "veh_1", plate: "AB-123-CD", model: "Renault Master", fleetNumber: "Parc 01" },
+      { id: "veh_2", plate: "AB-456-EF", model: "Peugeot Expert", fleetNumber: "Parc 02" },
+      { id: "veh_3", plate: "CD-123-GH", model: "Citroen Berlingo", fleetNumber: "Parc 08" },
+      { id: "veh_4", plate: "IJ-789-KL", model: "Renault Kangoo", fleetNumber: "Parc 14" }
+    ];
+
+    const zones = ["Avant", "Arriere", "Gauche", "Droite", "Interieur", "Interieur Hayon", "Stricher"];
+    const photoPlan = [
+      "Face avant",
+      "Cote gauche",
+      "Face arriere",
+      "Cote droit",
+      "Interieur habitacle"
+    ];
+    const fuelLabels = {
+      empty: "0",
+      quarter: "1/4",
+      half: "1/2",
+      threeQuarter: "3/4",
+      full: "Plein"
+    };
+    const typeLabels = {
+      departure: "Départ",
+      return: "Retour"
+    };
+    const assetLabels = {
+      fuelCard: "Carte carburant",
+      gasBadge: "Badge gaz"
+    };
+    const assetStatusLabels = {
+      handed: "Donné",
+      notHanded: "Pas donné",
+      returned: "Rendu",
+      notReturned: "Pas rendu",
+      ok: "OK"
+    };
+    const defaultPhoneOptions = [
+      { label: "Téléphone 12", digits: "12" },
+      { label: "Téléphone 24", digits: "24" },
+      { label: "Téléphone 36", digits: "36" },
+      { label: "Téléphone 48", digits: "48" }
+    ];
+    const storageKey = "terrainVehicleInspectionDemoV2";
+    const adminVehicleStorageKey = "terrainVehicleAdminVehiclesV1";
+    const adminPhoneStorageKey = "terrainVehicleAdminPhonesV1";
+    const adminPassword = "CEDRE2026";
+    let vehicles = loadAdminVehicles();
+    let phoneOptions = loadAdminPhones();
+    const maxPhotoSize = 1280;
+    const photoQuality = 0.78;
+    const departureSteps = ["driver", "vehicle", "assets", "photos", "express", "problem", "signature", "confirm"];
+    const returnSteps = ["driver", "vehicle", "assets", "express", "problem", "signature", "confirm"];
+    const allScreens = Array.from(new Set(["type", ...departureSteps, ...returnSteps, "admin"]));
+
+    const state = {
+      screen: "type",
+      vehicleId: null,
+      type: null,
+      driverLastName: "",
+      mileage: "48250",
+      fuel: "half",
+      hasIssue: false,
+      issueZones: [],
+      issuePhoto: null,
+      comment: "",
+      photos: [],
+      assets: defaultAssets(),
+      departureAssets: defaultAssets(),
+      returnDepartureId: "",
+      returnVehicleChoice: "",
+      phoneUsed: "",
+      phoneReturnStatus: "",
+      activePhotoIndex: 0,
+      signature: null,
+      signaturePadReady: false,
+      signatureDrawing: false,
+      signatureHasInk: false,
+      lastInspection: null,
+      vehicleQuery: "",
+      historyQuery: "",
+      historyDriver: "",
+      historyType: "",
+      historyDate: "",
+      selectedReportIds: [],
+      adminUnlocked: false,
+      adminView: "management",
+      adminAddingVehicle: false,
+      adminAddingPhone: false,
+      reportReturnScreen: "vehicle"
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+    const action = (name) => $("#actions").querySelector(`[data-action="${name}"]`);
+
+    function init() {
+      setupMobileViewport();
+      renderVehicles();
+      renderZones();
+      renderPhotoStep();
+      bind();
+      renderAdminAccess();
+      go(window.location.hash === "#admin" ? "admin" : "type");
+    }
+
+    function bind() {
+      $("#adminAccessButton").addEventListener("click", () => go("admin"));
+      $("#adminLoginForm").addEventListener("submit", unlockAdmin);
+      $("#vehicleAdminForm").addEventListener("submit", addAdminVehicle);
+      $("#phoneAdminForm").addEventListener("submit", addAdminPhone);
+      $("#showVehicleForm").addEventListener("click", () => {
+        state.adminAddingVehicle = true;
+        renderAdminData();
+        focusSoon($("#vehiclePlateInput"));
+      });
+      $("#showPhoneForm").addEventListener("click", () => {
+        state.adminAddingPhone = true;
+        renderAdminData();
+        focusSoon($("#phoneNumberInput"));
+      });
+      $$("[data-admin-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.adminView = button.dataset.adminView;
+          renderAdminPortal();
+        });
+      });
+      $("#adminReturnButton").addEventListener("click", () => go("type"));
+      $("#vehicleSearch").addEventListener("input", (event) => {
+        state.vehicleQuery = event.target.value;
+        state.vehicleId = null;
+        hideError("vehicleError");
+        renderVehicles();
+      });
+      $("#historySearch")?.addEventListener("input", (event) => {
+        state.historyQuery = event.target.value;
+        pruneSelectedReports();
+        renderHistory();
+      });
+      $("#historyDriverFilter")?.addEventListener("change", (event) => {
+        state.historyDriver = event.target.value;
+        pruneSelectedReports();
+        renderHistory();
+      });
+      $("#historyTypeFilter")?.addEventListener("change", (event) => {
+        state.historyType = event.target.value;
+        pruneSelectedReports();
+        renderHistory();
+      });
+      $("#historyDateFilter")?.addEventListener("change", (event) => {
+        state.historyDate = event.target.value;
+        pruneSelectedReports();
+        renderHistory();
+      });
+      $$(".fuel button").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.fuel = button.dataset.fuel;
+          setSelected(".fuel button", button);
+        });
+      });
+      $$("[data-type]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.type = button.dataset.type;
+          state.vehicleId = null;
+          state.vehicleQuery = "";
+          state.photos = [];
+          state.activePhotoIndex = 0;
+          state.hasIssue = false;
+          state.issueZones = [];
+          state.issuePhoto = null;
+          state.comment = "";
+          state.assets = defaultAssets();
+          state.departureAssets = defaultAssets();
+          state.returnDepartureId = "";
+          state.returnVehicleChoice = "";
+          state.phoneUsed = "";
+          state.phoneReturnStatus = "";
+          state.driverLastName = "";
+          $("#vehicleSearch").value = "";
+          $("#comment").value = "";
+          setSelected("[data-type]", button);
+          hideError("typeError");
+        });
+      });
+      $("#problemPhoto").addEventListener("click", openProblemPhotoCapture);
+      $("#problemPhotoInput").addEventListener("change", handleProblemPhotoSelected);
+      $("#guidedPhotoInput").addEventListener("change", handleGuidedPhotoSelected);
+      $("#clearSignature").addEventListener("click", clearSignaturePad);
+      $("#confirmSignature").addEventListener("click", confirmSignature);
+      $("#mileage").addEventListener("input", (event) => {
+        state.mileage = event.target.value;
+      });
+      $("#comment").addEventListener("focus", () => {
+        scrollFieldIntoView($("#comment"));
+      });
+      $("#comment").addEventListener("input", (event) => {
+        state.comment = event.target.value;
+      });
+      document.addEventListener("focusin", (event) => {
+        if (event.target.matches("input, textarea, select")) {
+          scrollFieldIntoView(event.target);
+          setTimeout(() => scrollFieldIntoView(event.target), 320);
+        }
+      });
+      document.addEventListener("input", (event) => {
+        if (event.target.matches("textarea")) {
+          scrollFieldIntoView(event.target);
+        }
+      });
+    }
+
+    function setupMobileViewport() {
+      refreshViewportChrome(false);
+      window.addEventListener("resize", () => refreshViewportChrome());
+      window.addEventListener("orientationchange", () => setTimeout(() => refreshViewportChrome(), 250));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => refreshViewportChrome());
+        window.visualViewport.addEventListener("scroll", () => refreshViewportChrome());
+      }
+    }
+
+    function viewportMetrics() {
+      const viewport = window.visualViewport;
+      const layoutHeight = window.innerHeight || document.documentElement.clientHeight;
+      const visualHeight = viewport?.height || layoutHeight;
+      const visualTop = viewport?.offsetTop || 0;
+      const topHeight = $(".top")?.offsetHeight || 108;
+      const footerHeight = $("#actions")?.offsetHeight || 0;
+      return {
+        visualTop,
+        visualHeight,
+        topHeight,
+        footerHeight,
+        keyboardInset: Math.max(0, layoutHeight - visualHeight - visualTop)
+      };
+    }
+
+    function refreshViewportChrome(shouldScroll = true) {
+      const { visualHeight, topHeight, footerHeight, keyboardInset } = viewportMetrics();
+      document.body.classList.toggle("keyboard-open", keyboardInset > 24);
+      document.documentElement.style.setProperty("--app-height", `${Math.round(Math.max(320, visualHeight))}px`);
+      document.documentElement.style.setProperty("--top-height", `${Math.round(topHeight)}px`);
+      document.documentElement.style.setProperty("--footer-space", `${Math.round(footerHeight + 20)}px`);
+      document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(keyboardInset)}px`);
+      if (shouldScroll) {
+        const active = document.activeElement;
+        if (active?.matches?.("input, textarea, select")) scrollFieldIntoView(active);
+      }
+    }
+
+    function scheduleViewportRefresh(shouldScroll = true) {
+      setTimeout(() => refreshViewportChrome(shouldScroll), 0);
+      setTimeout(() => refreshViewportChrome(shouldScroll), 180);
+    }
+
+    function activeScreenElement() {
+      return $(".screen.active");
+    }
+
+    function scrollFieldIntoView(element) {
+      if (!element) return;
+      setTimeout(() => {
+        const screen = element.closest(".screen");
+        if (!screen) {
+          element.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+          return;
+        }
+        refreshViewportChrome(false);
+        const { visualTop, visualHeight, topHeight, footerHeight } = viewportMetrics();
+        const rect = element.getBoundingClientRect();
+        const visibleTop = visualTop + topHeight + 18;
+        const visibleBottom = Math.max(visibleTop + 90, visualTop + visualHeight - footerHeight - 28);
+        const targetCenter = visibleTop + ((visibleBottom - visibleTop) / 2);
+        const elementCenter = rect.top + (rect.height / 2);
+        if (rect.bottom > visibleBottom || rect.top < visibleTop) {
+          screen.scrollBy({
+            top: elementCenter - targetCenter,
+            behavior: "smooth"
+          });
+        } else {
+          element.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        }
+      }, 120);
+    }
+
+    function focusSoon(element) {
+      if (!element) return;
+      setTimeout(() => {
+        element.focus();
+        scrollFieldIntoView(element);
+      }, 80);
+    }
+
+    function renderVehicles() {
+      if (state.type === "return") {
+        renderReturnVehicle();
+        return;
+      }
+      if (state.vehicleId) {
+        $(".vehicle-search").style.display = "none";
+        $("#vehicles").innerHTML = selectedVehicleCardMarkup(selectedVehicle(), true);
+        bindVehicleChange();
+        return;
+      }
+      $(".vehicle-search").style.display = "block";
+      const query = normalizePlate(state.vehicleQuery);
+      const filteredVehicles = query.length >= 1 ? searchVehicles(query) : [];
+
+      if (!query) {
+        $("#vehicles").innerHTML = "";
+        return;
+      }
+
+      if (!filteredVehicles.length) {
+        $("#vehicles").innerHTML = '<div class="empty-result">Aucun véhicule trouvé</div>';
+        return;
+      }
+
+      $("#vehicles").innerHTML = vehicleCardsMarkup(filteredVehicles);
+      bindVehicleCards();
+    }
+
+    function vehicleCardsMarkup(list) {
+      return list.map((vehicle) => `
+        <button class="vehicle-card ${vehicle.id === state.vehicleId ? "selected" : ""}" data-vehicle="${vehicle.id}" type="button">
+          <div>
+            <div class="plate">${escapeHtml(vehicle.plate)}</div>
+            <div class="model">${escapeHtml(vehicle.model)}</div>
+            ${vehicle.fleetNumber ? `<div class="model">${escapeHtml(vehicle.fleetNumber)}</div>` : ""}
+            ${vehicle.id === state.vehicleId ? '<div class="prefill">Pré-rempli</div>' : ""}
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function selectedVehicleCardMarkup(vehicle, canChange = false) {
+      if (!vehicle) return "";
+      return `
+        <div class="vehicle-selected-card">
+          <div class="vehicle-selected-label">Véhicule sélectionné</div>
+          <div>
+            <div class="plate">${escapeHtml(vehicle.plate)}</div>
+            <div class="model">${escapeHtml(vehicle.model)}</div>
+            ${vehicle.fleetNumber ? `<div class="model">${escapeHtml(vehicle.fleetNumber)}</div>` : ""}
+          </div>
+          ${canChange ? '<button class="vehicle-change" data-change-vehicle type="button">Changer</button>' : ""}
+        </div>
+      `;
+    }
+
+    function bindVehicleChange() {
+      $("[data-change-vehicle]")?.addEventListener("click", () => {
+        state.vehicleId = null;
+        state.vehicleQuery = "";
+        $("#vehicleSearch").value = "";
+        renderVehicles();
+        focusSoon($("#vehicleSearch"));
+      });
+    }
+
+    function bindVehicleCards() {
+      $$("[data-vehicle]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.vehicleId = button.dataset.vehicle;
+          if (state.type === "return") state.returnVehicleChoice = state.returnDepartureId ? "different" : "manual";
+          syncReturnContextFromDeparture();
+          hideError("vehicleError");
+          clearInvalid($("#vehicleSearch"));
+          clearInvalid($("#vehicles"));
+          renderVehicles();
+        });
+      });
+    }
+
+    function renderReturnVehicle() {
+      const departure = returnDeparture();
+      if (departure && state.returnVehicleChoice === "manual") state.returnVehicleChoice = "";
+      const needsSearch = !departure || (state.returnVehicleChoice === "different" && !state.vehicleId);
+      $(".vehicle-search").style.display = needsSearch ? "block" : "none";
+      if (!departure) {
+        state.returnVehicleChoice = "manual";
+        state.phoneUsed = "";
+        state.departureAssets = defaultAssets();
+        renderReturnVehicleSearch('<div class="empty-result">Aucun départ trouvé. Choisissez véhicule.</div>');
+        return;
+      }
+      if (!state.returnVehicleChoice) state.vehicleId = departure.vehicle.id;
+      if (state.returnVehicleChoice === "same") state.vehicleId = departure.vehicle.id;
+      syncReturnContextFromDeparture();
+      hideError("vehicleError");
+      const confirmed = state.returnVehicleChoice === "same";
+      const changed = state.returnVehicleChoice === "different";
+      $("#vehicles").innerHTML = `
+        <div class="return-choice">
+          ${selectedVehicleCardMarkup(departure.vehicle)}
+          <div class="return-choice-title">Même véhicule ?</div>
+          <div class="return-choice-actions">
+            <button class="${confirmed ? "selected" : ""}" data-return-vehicle-choice="same" type="button">Oui</button>
+            <button class="${changed ? "selected" : ""}" data-return-vehicle-choice="different" type="button">Non</button>
+          </div>
+        </div>
+        ${changed ? returnVehicleSearchMarkup() : ""}
+      `;
+      bindReturnVehicleChoice();
+      bindVehicleChange();
+      if (changed) bindVehicleCards();
+    }
+
+    function renderReturnVehicleSearch(prefix = "") {
+      $("#vehicles").innerHTML = prefix + returnVehicleSearchMarkup();
+      bindVehicleCards();
+      bindVehicleChange();
+    }
+
+    function returnVehicleSearchMarkup() {
+      if (state.vehicleId) return selectedVehicleCardMarkup(selectedVehicle(), true);
+      const query = normalizePlate(state.vehicleQuery);
+      const filteredVehicles = query.length >= 1 ? searchVehicles(query) : [];
+      if (!query) return "";
+      if (!filteredVehicles.length) return '<div class="empty-result">Aucun véhicule trouvé</div>';
+      return vehicleCardsMarkup(filteredVehicles);
+    }
+
+    function bindReturnVehicleChoice() {
+      $$("[data-return-vehicle-choice]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.returnVehicleChoice = button.dataset.returnVehicleChoice;
+          if (state.returnVehicleChoice === "same") {
+            state.vehicleId = returnDeparture()?.vehicle?.id || state.vehicleId;
+            state.vehicleQuery = "";
+            $("#vehicleSearch").value = "";
+          } else {
+            state.vehicleId = null;
+            focusSoon($("#vehicleSearch"));
+          }
+          hideError("vehicleError");
+          clearInvalid($("#vehicles"));
+          renderReturnVehicle();
+        });
+      });
+    }
+
+    function renderZones() {
+      $("#zones").innerHTML = zones.map((zone) => `
+        <button class="${state.issueZones.includes(zone) ? "selected" : ""}" data-zone="${escapeHtml(zone)}" type="button">${escapeHtml(zone)}</button>
+      `).join("");
+      $$("[data-zone]").forEach((button) => {
+        button.addEventListener("click", () => {
+          toggleIssueZone(button.dataset.zone);
+          hideError("problemError");
+          renderZones();
+        });
+      });
+    }
+
+    function toggleIssueZone(zone) {
+      state.issueZones = state.issueZones.includes(zone)
+        ? state.issueZones.filter((item) => item !== zone)
+        : [...state.issueZones, zone];
+    }
+
+    function go(screen) {
+      if (!allScreens.includes(screen)) {
+        return;
+      }
+      state.screen = screen;
+      document.body.classList.remove("report-open");
+      $$(".screen").forEach((item) => {
+        item.classList.toggle("active", item.dataset.screen === screen);
+      });
+      $("#app").style.display = "block";
+      $("#report").classList.remove("visible");
+      updateTop();
+      renderActions();
+      setTimeout(() => refreshViewportChrome(false), 0);
+      if (screen === "driver") renderDriver();
+      if (screen === "photos") renderPhotoStep();
+      if (screen === "assets") renderAssets();
+      if (screen === "signature") {
+        renderSignatureSummary();
+        initSignaturePad();
+      }
+      if (screen === "confirm") renderConfirm();
+      if (screen === "admin") renderAdminPortal();
+      const activeScreen = activeScreenElement();
+      if (activeScreen) activeScreen.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function updateTop() {
+      const visibleSteps = currentStepOrder();
+      const totalSteps = visibleSteps.length;
+      const index = visibleSteps.includes(state.screen) ? visibleSteps.indexOf(state.screen) + 1 : totalSteps;
+      const adminScreen = state.screen === "admin";
+      $("#stepLabel").textContent = adminScreen ? "Admin" : state.screen === "type" ? "Choix" : `Etape ${Math.min(index, totalSteps)} sur ${totalSteps}`;
+      $("#progress").style.width = adminScreen ? "100%" : state.screen === "type" ? "0%" : `${Math.min(100, (index / totalSteps) * 100)}%`;
+    }
+
+    function currentStepOrder() {
+      const steps = state.type === "return" ? returnSteps : departureSteps;
+      return state.hasIssue
+        ? steps
+        : steps.filter((screen) => screen !== "problem");
+    }
+
+    function renderActions() {
+      const actions = $("#actions");
+      actions.style.display = state.screen === "admin" ? "none" : "grid";
+      scheduleViewportRefresh(false);
+      if (state.screen === "vehicle") {
+        actions.innerHTML = '<button class="primary" data-action="start" type="button">Continuer</button><button class="ghost" type="button" disabled>Retour</button>';
+        action("start").addEventListener("click", () => {
+          if (validateVehicle()) go("assets");
+        });
+        const vehicleBack = actions.querySelector(".ghost");
+        vehicleBack.disabled = false;
+        vehicleBack.addEventListener("click", () => go("driver"));
+        return;
+      }
+      if (state.screen === "type") {
+        actions.innerHTML = '<button class="primary" data-action="type-next" type="button">Continuer</button><button class="ghost" data-action="type-back" type="button" disabled>Retour</button>';
+        action("type-next").addEventListener("click", () => {
+          if (!validateType()) return;
+          go("driver");
+        });
+        return;
+      }
+      if (state.screen === "driver") {
+        actions.innerHTML = '<button class="primary" data-action="driver-next" type="button">Continuer</button><button class="ghost" data-action="driver-back" type="button">Retour</button>';
+        action("driver-next").addEventListener("click", () => {
+          if (!validateDriver()) return;
+          if (state.type === "return") preloadReturnFromDeparture();
+          go("vehicle");
+        });
+        action("driver-back").addEventListener("click", () => go("type"));
+        return;
+      }
+      if (state.screen === "express") {
+        actions.innerHTML = `
+          <button class="primary" data-action="quick-ok" type="button"><span class="action-icon ok-icon">✓</span><span>RAS</span></button>
+          <button class="secondary anomaly-button" data-action="report-issue" type="button"><span class="action-icon anomaly-icon">!</span><span>Signaler problème</span></button>
+          <button class="ghost" data-action="back-type" type="button">Retour</button>
+        `;
+        action("quick-ok").addEventListener("click", () => {
+          if (!validateExpress()) return;
+          state.hasIssue = false;
+          state.issueZones = [];
+          state.issuePhoto = null;
+          state.comment = "";
+          go("signature");
+        });
+        action("report-issue").addEventListener("click", () => {
+          if (!validateExpress()) return;
+          state.hasIssue = true;
+          go("problem");
+        });
+        action("back-type").addEventListener("click", () => go(state.type === "departure" ? "photos" : "assets"));
+        return;
+      }
+      if (state.screen === "photos") {
+        actions.innerHTML = '<button class="primary" data-action="photo-next" type="button">Prendre photo</button><button class="ghost" data-action="photo-back" type="button">Retour</button>';
+        action("photo-next").addEventListener("click", openGuidedPhotoCapture);
+        action("photo-back").addEventListener("click", backFromPhotos);
+        return;
+      }
+      if (state.screen === "problem") {
+        actions.innerHTML = `
+          <button class="primary" data-action="problem-next" type="button">Continuer</button>
+          <button class="ghost" data-action="back-express" type="button">Retour</button>
+        `;
+        action("back-express").addEventListener("click", () => go("express"));
+        action("problem-next").addEventListener("click", () => {
+          if (validateProblem()) go("signature");
+        });
+        return;
+      }
+      if (state.screen === "signature") {
+        actions.innerHTML = state.signature
+          ? '<button class="primary" data-action="validate" type="button">Valider</button><button class="ghost" data-action="back-photos" type="button">Retour</button>'
+          : '<button class="ghost" data-action="back-photos" type="button">Retour</button>';
+        action("back-photos").addEventListener("click", () => go(state.hasIssue ? "problem" : "express"));
+        const validate = action("validate");
+        if (validate) validate.addEventListener("click", saveInspection);
+        return;
+      }
+      if (state.screen === "assets") {
+        actions.innerHTML = '<button class="primary" data-action="assets-next" type="button">Continuer</button><button class="ghost" data-action="assets-back" type="button">Retour</button>';
+        action("assets-next").addEventListener("click", () => {
+          if (!validateAssets()) return;
+          if (state.type === "departure") {
+            startPhotos();
+            return;
+          }
+          go("express");
+        });
+        action("assets-back").addEventListener("click", () => go("vehicle"));
+        return;
+      }
+      if (state.screen === "confirm") {
+        actions.innerHTML = `
+          <button class="secondary" data-action="show-report" type="button">Voir le rapport</button>
+          <button class="primary" data-action="finish" type="button">Terminer</button>
+          <button class="ghost" data-action="back-signature" type="button">Retour</button>
+        `;
+        action("show-report").addEventListener("click", () => showReport(state.lastInspection));
+        action("finish").addEventListener("click", resetFlow);
+        action("back-signature").addEventListener("click", () => go("signature"));
+        return;
+      }
+      if (state.screen === "admin") {
+        actions.innerHTML = "";
+      }
+    }
+
+    function renderAdminAccess() {
+      $("#adminAccessButton").classList.add("visible");
+    }
+
+    function isAdmin() {
+      return state.adminUnlocked;
+    }
+
+    function renderAdminPortal() {
+      const unlocked = isAdmin();
+      $("#adminAuthPanel").classList.toggle("hidden", unlocked);
+      $("#adminContentPanel").classList.toggle("visible", unlocked);
+      if (!unlocked) {
+        $("#adminPasswordInput").value = "";
+        hideError("adminPasswordError");
+        return;
+      }
+      renderAdminNavigation();
+      renderAdminData();
+      renderHistory();
+    }
+
+    function renderAdminNavigation() {
+      $$("[data-admin-view]").forEach((button) => {
+        button.classList.toggle("selected", button.dataset.adminView === state.adminView);
+      });
+      $("#adminManagementView").classList.toggle("visible", state.adminView === "management");
+      $("#adminReportsView").classList.toggle("visible", state.adminView === "reports");
+    }
+
+    function unlockAdmin(event) {
+      event.preventDefault();
+      const input = $("#adminPasswordInput");
+      if (input.value !== adminPassword) {
+        showError("adminPasswordError", "Mot de passe incorrect.");
+        markInvalid(input);
+        input.value = "";
+        return;
+      }
+      state.adminUnlocked = true;
+      hideError("adminPasswordError");
+      clearInvalid(input);
+      renderActions();
+      renderAdminPortal();
+    }
+
+    function lockAdmin() {
+      state.adminUnlocked = false;
+      state.adminView = "management";
+      state.adminAddingVehicle = false;
+      state.adminAddingPhone = false;
+      go("type");
+    }
+
+    function renderAdminData() {
+      const vehicleForm = $("#vehicleAdminForm");
+      const phoneForm = $("#phoneAdminForm");
+      $("#adminVehicleCount").textContent = String(vehicles.length);
+      $("#adminPhoneCount").textContent = String(phoneOptions.length);
+      $("#adminVehicleList").innerHTML = vehicles.length ? vehicles.map((vehicle) => `
+        <div class="admin-row">
+          <div class="admin-row-main">${escapeHtml(vehicle.plate)}</div>
+          <button class="admin-delete" data-admin-vehicle-delete="${escapeHtml(vehicle.id)}" type="button">Supprimer</button>
+        </div>
+      `).join("") : '<div class="admin-empty">Aucun véhicule.</div>';
+      $("#adminPhoneList").innerHTML = phoneOptions.length ? phoneOptions.map((phone) => `
+        <div class="admin-row">
+          <div class="admin-row-main">${escapeHtml(phone.digits)}</div>
+          <button class="admin-delete" data-admin-phone-delete="${escapeHtml(phone.id)}" type="button">Supprimer</button>
+        </div>
+      `).join("") : '<div class="admin-empty">Aucun téléphone.</div>';
+      vehicleForm.classList.toggle("visible", state.adminAddingVehicle);
+      phoneForm.classList.toggle("visible", state.adminAddingPhone);
+      $("#showVehicleForm").style.display = state.adminAddingVehicle ? "none" : "block";
+      $("#showPhoneForm").style.display = state.adminAddingPhone ? "none" : "block";
+      bindAdminListActions();
+    }
+
+    function bindAdminListActions() {
+      $$('[data-admin-vehicle-delete]').forEach((button) => {
+        button.addEventListener("click", () => deleteAdminVehicle(button.dataset.adminVehicleDelete));
+      });
+      $$('[data-admin-phone-delete]').forEach((button) => {
+        button.addEventListener("click", () => deleteAdminPhone(button.dataset.adminPhoneDelete));
+      });
+    }
+
+    function addAdminVehicle(event) {
+      event.preventDefault();
+      const input = $("#vehiclePlateInput");
+      const plate = formatPlate(input.value);
+      if (!plate) {
+        markInvalid(input);
+        return;
+      }
+      vehicles = dedupeVehicles([...vehicles, createAdminVehicle(plate)]);
+      saveAdminVehicles();
+      input.value = "";
+      state.adminAddingVehicle = false;
+      refreshAdminData();
+    }
+
+    function deleteAdminVehicle(id) {
+      vehicles = vehicles.filter((vehicle) => vehicle.id !== id);
+      if (state.vehicleId === id) state.vehicleId = null;
+      saveAdminVehicles();
+      refreshAdminData();
+    }
+
+    function addAdminPhone(event) {
+      event.preventDefault();
+      const input = $("#phoneNumberInput");
+      const digits = phoneDigits(input.value);
+      if (!digits) {
+        markInvalid(input);
+        return;
+      }
+      phoneOptions = dedupePhones([...phoneOptions, createAdminPhone(digits)]);
+      saveAdminPhones();
+      input.value = "";
+      state.adminAddingPhone = false;
+      refreshAdminData();
+    }
+
+    function deleteAdminPhone(id) {
+      const deleted = phoneOptions.find((phone) => phone.id === id);
+      phoneOptions = phoneOptions.filter((phone) => phone.id !== id);
+      if (deleted?.label === state.phoneUsed) state.phoneUsed = "";
+      saveAdminPhones();
+      refreshAdminData();
+    }
+
+    function refreshAdminData() {
+      if (state.adminUnlocked) renderAdminData();
+      renderVehicles();
+      if (state.screen === "assets") renderAssets();
+    }
+
+    function loadAdminVehicles() {
+      const items = readStorageArray(adminVehicleStorageKey)
+        .map((item) => createAdminVehicle(item.plate, item.id))
+        .filter((vehicle) => vehicle.plate);
+      return items.length ? dedupeVehicles(items) : defaultVehicles.map((vehicle) => ({ ...vehicle }));
+    }
+
+    function loadAdminPhones() {
+      const items = readStorageArray(adminPhoneStorageKey)
+        .map((item) => createAdminPhone(item.digits || item.number || item.label, item.id))
+        .filter((phone) => phone.digits);
+      return items.length ? dedupePhones(items) : defaultPhoneOptions.map((phone, index) => ({
+        id: phone.id || `phone_default_${index + 1}`,
+        ...phone
+      }));
+    }
+
+    function readStorageArray(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAdminVehicles() {
+      try {
+        localStorage.setItem(adminVehicleStorageKey, JSON.stringify(
+          vehicles.map((vehicle) => ({ id: vehicle.id, plate: vehicle.plate }))
+        ));
+        vehicles = loadAdminVehicles();
+      } catch {
+        alert("Sauvegarde véhicules impossible.");
+      }
+    }
+
+    function saveAdminPhones() {
+      try {
+        localStorage.setItem(adminPhoneStorageKey, JSON.stringify(
+          phoneOptions.map((phone) => ({ id: phone.id, digits: phone.digits }))
+        ));
+        phoneOptions = loadAdminPhones();
+      } catch {
+        alert("Sauvegarde téléphones impossible.");
+      }
+    }
+
+    function createAdminVehicle(plate, id = "") {
+      const formattedPlate = formatPlate(plate);
+      return {
+        id: id || `veh_admin_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        plate: formattedPlate,
+        model: "Véhicule",
+        fleetNumber: ""
+      };
+    }
+
+    function createAdminPhone(value, id = "") {
+      const digits = phoneDigits(value);
+      return {
+        id: id || `phone_admin_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        label: `Téléphone ${digits}`,
+        digits
+      };
+    }
+
+    function dedupeVehicles(list) {
+      const seen = new Set();
+      return list.filter((vehicle) => {
+        const key = normalizePlate(vehicle.plate);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function dedupePhones(list) {
+      const seen = new Set();
+      return list.filter((phone) => {
+        const key = phoneDigits(phone.digits);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function formatPlate(value) {
+      return String(value || "").trim().replace(/\s+/g, "").toUpperCase();
+    }
+
+    function cssEscape(value) {
+      if (window.CSS?.escape) return CSS.escape(value);
+      return String(value).replace(/"/g, '\\"');
+    }
+
+    function validateVehicle() {
+      if (state.type === "return") {
+        const departure = returnDeparture();
+        if (departure && !state.returnVehicleChoice) {
+          showError("vehicleError", "Information manquante");
+          markInvalid($("#vehicles"));
+          return false;
+        }
+        if (departure && state.returnVehicleChoice === "same") {
+          state.vehicleId = departure.vehicle.id;
+        }
+      }
+      if (!state.vehicleId) {
+        showError("vehicleError", state.type === "return" ? "Choisissez véhicule." : "Choisissez véhicule.");
+        markInvalid(state.type === "return" ? $("#vehicleSearch") : $("#vehicles"));
+        return false;
+      }
+      hideError("vehicleError");
+      clearInvalid($("#vehicleSearch"));
+      clearInvalid($("#vehicles"));
+      return true;
+    }
+
+    function validateType() {
+      if (!state.type) {
+        showError("typeError", "Choisissez.");
+        return false;
+      }
+      hideError("typeError");
+      return true;
+    }
+
+    function validateDriver() {
+      const input = $("#driverLastName");
+      if (input) state.driverLastName = input.value.trim();
+      if (!state.driverLastName) {
+        showError("driverError", "Champ obligatoire");
+        markInvalid(input);
+        return false;
+      }
+      hideError("driverError");
+      clearInvalid(input);
+      return true;
+    }
+
+    function validateAssets() {
+      if (state.type === "departure" && !state.phoneUsed) {
+        showError("assetsError", "Information manquante");
+        markInvalid($("#assetsList"));
+        return false;
+      }
+      if (state.type === "return") {
+        applyReturnNotGivenStatuses();
+        if (returnPhoneWasGiven() && !state.phoneReturnStatus) {
+          showError("assetsError", "Information manquante");
+          markInvalid($("#assetsList"));
+          return false;
+        }
+        const missingAsset = ["fuelCard", "gasBadge"].find((kind) => returnAssetWasGiven(kind) && !state.assets[kind].status);
+        if (missingAsset) {
+          showError("assetsError", "Information manquante");
+          markInvalid($(`[data-asset-card="${missingAsset}"]`) || $("#assetsList"));
+          return false;
+        }
+      }
+      hideError("assetsError");
+      clearInvalid($("#assetsList"));
+      return true;
+    }
+
+    function validateExpress() {
+      const mileage = Number($("#mileage").value);
+      state.mileage = $("#mileage").value;
+      if (!Number.isFinite(mileage) || mileage < 0) {
+        showError("expressError", "Km à vérifier.");
+        markInvalid($("#mileage"));
+        return false;
+      }
+      hideError("expressError");
+      clearInvalid($("#mileage"));
+      return true;
+    }
+
+    function validateProblem() {
+      if (!state.issueZones.length) {
+        showError("problemError", "Choisissez une zone.");
+        markInvalid($("#zones"));
+        return false;
+      }
+      if (!state.issuePhoto) {
+        showError("problemError", "Ajoutez une photo.");
+        markInvalid($("#problemPhoto"));
+        return false;
+      }
+      hideError("problemError");
+      clearInvalid($("#zones"));
+      clearInvalid($("#problemPhoto"));
+      return true;
+    }
+
+    function startPhotos() {
+      state.photos = [];
+      state.activePhotoIndex = 0;
+      go("photos");
+    }
+
+    function openGuidedPhotoCapture() {
+      if (state.photos.length >= photoPlan.length) {
+        go("express");
+        return;
+      }
+      openPhotoInput($("#guidedPhotoInput"), "photoError");
+    }
+
+    async function handleGuidedPhotoSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const label = photoPlan[state.activePhotoIndex];
+      try {
+        const dataUrl = await readPhotoFile(file);
+        event.target.value = "";
+        state.photos.push({
+          label,
+          dataUrl,
+          takenAt: new Date().toISOString()
+        });
+        hideError("photoError");
+        if (state.activePhotoIndex < photoPlan.length - 1) {
+          state.activePhotoIndex += 1;
+          renderPhotoStep();
+          return;
+        }
+        go("express");
+      } catch {
+        event.target.value = "";
+        showError("photoError", "Photo impossible.");
+      }
+    }
+
+    function backFromPhotos() {
+      if (state.photos.length > 0 || state.activePhotoIndex > 0) {
+        state.photos.pop();
+        state.activePhotoIndex = Math.min(state.photos.length, photoPlan.length - 1);
+        renderPhotoStep();
+        return;
+      }
+      go("assets");
+    }
+
+    function renderDriver() {
+      $("#driverCard").innerHTML = `
+        <input id="driverLastName" autocomplete="family-name" placeholder="Nom" value="${escapeHtml(state.driverLastName)}" />
+      `;
+      $("#driverLastName").addEventListener("input", (event) => {
+        state.driverLastName = event.target.value.trim();
+        if (state.type === "return") resetReturnPrefill();
+        hideError("driverError");
+        clearInvalid(event.target);
+      });
+    }
+
+    function renderPhotoStep() {
+      const label = photoPlan[state.activePhotoIndex] || photoPlan[photoPlan.length - 1];
+      const takenCount = state.photos.length;
+      $("#photoProgress").textContent = `Photo ${Math.min(state.activePhotoIndex + 1, photoPlan.length)}/${photoPlan.length}`;
+      $("#photoName").textContent = label;
+      $("#photoHelper").textContent = photoText(label, takenCount);
+      $("#photoGuide").innerHTML = truckGuideSvg(label);
+      const lastPhoto = state.photos[takenCount - 1];
+      $("#photoPreview").classList.toggle("active", Boolean(lastPhoto));
+      $("#photoPreview").innerHTML = lastPhoto ? photoPreviewMarkup(lastPhoto) : "";
+      $("#photoThumbs").innerHTML = photoPlan.map((_, index) => `
+        <div class="thumb ${index < takenCount ? "done" : ""} ${index === state.activePhotoIndex ? "active" : ""}">${index + 1}</div>
+      `).join("");
+      $("#photoCount").textContent = `${takenCount}/${photoPlan.length} photo${takenCount > 1 ? "s" : ""}`;
+      const photoNext = action("photo-next");
+      if (photoNext) photoNext.textContent = takenCount >= photoPlan.length ? "Continuer" : `Photo ${Math.min(state.activePhotoIndex + 1, photoPlan.length)}/${photoPlan.length}`;
+    }
+
+    function truckGuideSvg(label) {
+      const key = normalizeName(label);
+      if (key.includes("gauche") || key.includes("droit")) {
+        return `
+          <svg viewBox="0 0 320 170" role="img" aria-label="${escapeHtml(label)}">
+            <rect class="truck-soft" x="42" y="58" width="220" height="56" rx="14"></rect>
+            <path class="truck-soft" d="M232 72h28l24 26v16h-52z"></path>
+            <path class="truck-line" d="M76 58v56M125 58v56M174 58v56"></path>
+            <circle cx="90" cy="126" r="16" fill="#34373d"></circle>
+            <circle cx="244" cy="126" r="16" fill="#34373d"></circle>
+            <path class="truck-line" d="${key.includes("gauche") ? "M22 84h38" : "M298 84h-38"}"></path>
+          </svg>
+        `;
+      }
+      if (key.includes("arriere")) {
+        return `
+          <svg viewBox="0 0 320 170" role="img" aria-label="${escapeHtml(label)}">
+            <rect class="truck-soft" x="94" y="34" width="132" height="102" rx="18"></rect>
+            <path class="truck-line" d="M160 44v82M104 92h112"></path>
+            <rect class="truck-accent" x="110" y="116" width="24" height="10" rx="5"></rect>
+            <rect class="truck-accent" x="186" y="116" width="24" height="10" rx="5"></rect>
+            <path class="truck-line" d="M160 150v-24"></path>
+          </svg>
+        `;
+      }
+      if (key.includes("interieur")) {
+        return `
+          <svg viewBox="0 0 320 170" role="img" aria-label="${escapeHtml(label)}">
+            <rect class="truck-soft" x="62" y="36" width="196" height="104" rx="24"></rect>
+            <path class="truck-line" d="M92 80h136M160 45v90"></path>
+            <circle class="truck-accent" cx="116" cy="104" r="18"></circle>
+            <circle class="truck-accent" cx="204" cy="104" r="18"></circle>
+            <path class="truck-line" d="M128 62c18 12 46 12 64 0"></path>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 320 170" role="img" aria-label="${escapeHtml(label)}">
+          <rect class="truck-soft" x="86" y="36" width="148" height="100" rx="22"></rect>
+          <path class="truck-line" d="M108 76h104M108 102h104"></path>
+          <circle cx="116" cy="124" r="14" fill="#34373d"></circle>
+          <circle cx="204" cy="124" r="14" fill="#34373d"></circle>
+          <path class="truck-line" d="M160 18v30"></path>
+        </svg>
+      `;
+    }
+
+    function renderAssets() {
+      ensureAssetDefaults();
+      syncReturnContextFromDeparture();
+      $("#assetsList").innerHTML = `
+        <div class="asset-card">
+          <div class="asset-title">Téléphone</div>
+          ${state.type === "return" ? renderReturnPhoneCard() : renderDeparturePhoneCard()}
+        </div>
+      ` + ["fuelCard", "gasBadge"].map((kind) => {
+        const asset = state.assets[kind];
+        const isReturn = state.type === "return";
+        const wasGiven = !isReturn || returnAssetWasGiven(kind);
+        return `
+          <div class="asset-card" data-asset-card="${kind}">
+            <div class="asset-title">${assetLabels[kind]}</div>
+            ${isReturn ? renderDepartureAssetInfo(kind) : ""}
+            ${wasGiven ? `
+              <div class="asset-options">
+                ${assetOptions(kind).map((status) => `
+                  <button class="${normalizeAssetStatus(asset.status) === status ? "selected" : ""}" data-asset="${kind}" data-asset-status="${status}" type="button">${assetLabel(status)}</button>
+                `).join("")}
+              </div>
+            ` : ""}
+            ${isReturn && wasGiven && isAssetAnomaly(asset.status)
+              ? `<textarea data-asset-comment="${kind}" maxlength="90" placeholder="Commentaire">${escapeHtml(asset.comment)}</textarea>`
+              : ""}
+            ${!isReturn && normalizeAssetStatus(asset.status) === "handed"
+              ? `<input data-asset-id="${kind}" value="${escapeHtml(asset.identifier)}" maxlength="24" placeholder="Identifiant" />`
+              : ""}
+          </div>
+        `;
+      }).join("");
+
+      const phoneSearch = $("#phoneSearch");
+      if (phoneSearch) {
+        phoneSearch.addEventListener("input", () => {
+          phoneSearch.value = phoneDigits(phoneSearch.value);
+          $("#phoneDropdown").innerHTML = phoneOptionsMarkup(phoneSearch.value);
+          bindPhoneButtons();
+        });
+        bindPhoneButtons();
+      }
+      bindPhoneChange();
+      $$("[data-phone-status]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.phoneReturnStatus = button.dataset.phoneStatus;
+          hideError("assetsError");
+          clearInvalid($("#assetsList"));
+          renderAssets();
+        });
+      });
+      $$("[data-asset-status]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const kind = button.dataset.asset;
+          state.assets[kind].status = button.dataset.assetStatus;
+          if (state.type === "departure" && state.assets[kind].status !== "handed") {
+            state.assets[kind].identifier = "";
+          }
+          if (state.type === "return" && !isAssetAnomaly(state.assets[kind].status)) {
+            state.assets[kind].comment = "";
+          }
+          hideError("assetsError");
+          clearInvalid($("#assetsList"));
+          renderAssets();
+        });
+      });
+      $$("[data-asset-id]").forEach((input) => {
+        input.addEventListener("input", () => {
+          state.assets[input.dataset.assetId].identifier = input.value;
+        });
+      });
+      $$("[data-asset-comment]").forEach((input) => {
+        input.addEventListener("input", () => {
+          state.assets[input.dataset.assetComment].comment = input.value;
+        });
+      });
+    }
+
+    function renderDeparturePhoneCard() {
+      if (state.phoneUsed) {
+        return selectedPhoneCardMarkup(state.phoneUsed, true);
+      }
+      return `
+        <div class="phone-picker">
+          <input id="phoneSearch" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="20" placeholder="Numéro téléphone" value="" />
+          <div class="phone-dropdown" id="phoneDropdown">
+            ${phoneOptionsMarkup("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectedPhoneCardMarkup(phone, canChange = false) {
+      return `
+        <div class="phone-selected-card">
+          <div class="phone-selected-label">Téléphone sélectionné</div>
+          <div class="phone-selected-value">${escapeHtml(phone)}</div>
+          ${canChange ? '<button class="phone-change" data-change-phone type="button">Changer</button>' : ""}
+        </div>
+      `;
+    }
+
+    function renderReturnPhoneCard() {
+      if (!returnPhoneWasGiven()) {
+        return `
+          <div class="known-info">
+            <span>Téléphone départ</span>
+            Pas donné
+          </div>
+        `;
+      }
+      return `
+        <div class="known-info">
+          <span>Téléphone départ</span>
+          ${escapeHtml(state.phoneUsed || "Non trouvé")}
+        </div>
+        <div class="asset-options">
+          ${["returned", "notReturned"].map((status) => `
+            <button class="${state.phoneReturnStatus === status ? "selected" : ""}" data-phone-status="${status}" type="button">${assetLabel(status)}</button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderDepartureAssetInfo(kind) {
+      const asset = state.departureAssets?.[kind];
+      if (!asset || !asset.status) {
+        return `
+          <div class="known-info">
+            <span>Départ</span>
+            Pas donné
+          </div>
+        `;
+      }
+      const identifier = asset.identifier ? ` · ${escapeHtml(asset.identifier)}` : "";
+      return `
+        <div class="known-info">
+          <span>Départ</span>
+          ${assetLabel(asset.status)}${identifier}
+        </div>
+      `;
+    }
+
+    function bindPhoneButtons() {
+      $$("[data-phone]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.phoneUsed = button.dataset.phone;
+          hideError("assetsError");
+          clearInvalid($("#assetsList"));
+          renderAssets();
+        });
+      });
+    }
+
+    function bindPhoneChange() {
+      $("[data-change-phone]")?.addEventListener("click", () => {
+        state.phoneUsed = "";
+        hideError("assetsError");
+        renderAssets();
+        focusSoon($("#phoneSearch"));
+      });
+    }
+
+    function phoneOptionsMarkup(query) {
+      const digits = phoneDigits(query);
+      const filteredPhones = digits.length >= 2
+        ? phoneOptions.filter((phone) => phone.digits.includes(digits))
+        : [];
+      return filteredPhones.map((phone) => `
+        <button class="${state.phoneUsed === phone.label ? "selected" : ""}" data-phone="${phone.label}" type="button">${phone.label}</button>
+      `).join("") || (digits.length >= 2 ? '<div class="empty-result">Aucun téléphone</div>' : "");
+    }
+
+    function phoneDigits(value) {
+      return String(value || "").replace(/\D/g, "").slice(0, 20);
+    }
+
+    function ensureAssetDefaults() {
+      const fallback = state.type === "return" ? "" : "handed";
+      ["fuelCard", "gasBadge"].forEach((kind) => {
+        if (!state.assets[kind]) state.assets[kind] = defaultAsset();
+        state.assets[kind].status = normalizeAssetStatus(state.assets[kind].status);
+        if (!state.assets[kind].status) state.assets[kind].status = state.type === "return" && !returnAssetWasGiven(kind) ? "ok" : fallback;
+        if (state.type === "return") state.assets[kind].identifier = "";
+      });
+      if (state.type === "return") applyReturnNotGivenStatuses();
+    }
+
+    function assetOptions(kind = "") {
+      return state.type === "return" && (!kind || returnAssetWasGiven(kind))
+        ? ["returned", "notReturned"]
+        : ["handed", "notHanded"];
+    }
+
+    function isAssetAnomaly(status) {
+      return normalizeAssetStatus(status) === "notReturned";
+    }
+
+    function normalizeAssetStatus(status) {
+      return status === "lost" ? "notReturned" : status;
+    }
+
+    function assetLabel(status) {
+      return assetStatusLabels[normalizeAssetStatus(status)] || "-";
+    }
+
+    function phoneSummary() {
+      if (state.type === "return") {
+        return state.phoneUsed ? `${state.phoneUsed} · ${assetLabel(state.phoneReturnStatus)}` : "Pas donné";
+      }
+      return state.phoneUsed || "-";
+    }
+
+    function returnPhoneWasGiven() {
+      return Boolean(state.phoneUsed);
+    }
+
+    function returnAssetWasGiven(kind) {
+      return normalizeAssetStatus(state.departureAssets?.[kind]?.status) === "handed";
+    }
+
+    function applyReturnNotGivenStatuses() {
+      if (state.type !== "return") return;
+      if (!returnPhoneWasGiven()) state.phoneReturnStatus = "ok";
+      ["fuelCard", "gasBadge"].forEach((kind) => {
+        if (!returnAssetWasGiven(kind)) {
+          state.assets[kind].status = "ok";
+          state.assets[kind].comment = "";
+          state.assets[kind].identifier = "";
+        }
+      });
+    }
+
+    function issueZonesText(issue = null) {
+      const selectedZones = issue
+        ? issue.zones || (issue.zone ? [issue.zone] : [])
+        : state.issueZones;
+      return selectedZones.join(", ");
+    }
+
+    function defaultAssets() {
+      return {
+        fuelCard: defaultAsset(),
+        gasBadge: defaultAsset()
+      };
+    }
+
+    function defaultAsset() {
+      return {
+        status: "",
+        identifier: "",
+        comment: ""
+      };
+    }
+
+    function cloneAssets(assets) {
+      return {
+        fuelCard: { ...assets.fuelCard },
+        gasBadge: { ...assets.gasBadge }
+      };
+    }
+
+    function assetReportRows(inspection) {
+      const assets = inspection.assets || defaultAssets();
+      return ["fuelCard", "gasBadge"].map((kind) => {
+        const asset = assets[kind] || defaultAsset();
+        const departureAsset = inspection.departureAssets?.[kind] || defaultAsset();
+        const wasGivenAtDeparture = normalizeAssetStatus(departureAsset.status) === "handed";
+        const details = inspection.type === "return"
+          ? (wasGivenAtDeparture
+              ? [
+                  `Départ ${assetLabel(departureAsset.status)}`,
+                  departureAsset.identifier ? `ID ${departureAsset.identifier}` : "",
+                  `Retour ${assetLabel(asset.status)}`,
+                  asset.comment ? asset.comment : ""
+                ].filter(Boolean).join(" · ")
+              : "Pas donné au départ")
+          : [
+              assetLabel(asset.status),
+              asset.identifier ? `ID ${asset.identifier}` : ""
+            ].filter(Boolean).join(" · ");
+        return `<tr><th>${assetLabels[kind]}</th><td>${escapeHtml(details)}</td></tr>`;
+      }).join("");
+    }
+
+    function photoText(label, takenCount) {
+      if (takenCount >= photoPlan.length) {
+        return "Photos prises.";
+      }
+      if (takenCount > 0) {
+        return `Suivant : ${label}.`;
+      }
+      return "Prendre une photo.";
+    }
+
+    function openProblemPhotoCapture() {
+      openPhotoInput($("#problemPhotoInput"), "problemError");
+    }
+
+    async function handleProblemPhotoSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const label = issueZonesText() || "Problème";
+        const dataUrl = await readPhotoFile(file);
+        event.target.value = "";
+        state.issuePhoto = {
+          label,
+          dataUrl,
+          takenAt: new Date().toISOString()
+        };
+        $("#problemPhotoPreview").classList.add("active");
+        $("#problemPhotoPreview").innerHTML = photoPreviewMarkup(state.issuePhoto);
+        hideError("problemError");
+        scrollFieldIntoView($("#comment"));
+      } catch {
+        event.target.value = "";
+        showError("problemError", "Photo impossible.");
+      }
+    }
+
+    function openPhotoInput(input, errorId) {
+      if (!input) {
+        showError(errorId, "Photo impossible.");
+        return;
+      }
+      try {
+        input.value = "";
+        input.click();
+      } catch {
+        showError(errorId, "Photo impossible.");
+      }
+    }
+
+    function readPhotoFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith("image/")) {
+          reject(new Error("invalid-image"));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result);
+          try {
+            resolve(await compressImageDataUrl(dataUrl));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        reader.onerror = () => reject(new Error("read-error"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressImageDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          const largestSide = Math.max(image.naturalWidth, image.naturalHeight);
+          const scale = largestSide > maxPhotoSize ? maxPhotoSize / largestSide : 1;
+          const width = Math.max(1, Math.round(image.naturalWidth * scale));
+          const height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext("2d");
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, width, height);
+          context.drawImage(image, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", photoQuality));
+        };
+        image.onerror = reject;
+        image.src = dataUrl;
+      });
+    }
+
+    function photoPreviewMarkup(photo) {
+      if (photo?.dataUrl) {
+        return `<img src="${photo.dataUrl}" alt="${escapeHtml(photo.label || "Photo véhicule")}" />`;
+      }
+      return vehiclePhotoSvg(photo?.label || "Photo véhicule");
+    }
+
+    function signatureMarkup(signature) {
+      if (signature?.dataUrl) {
+        return `<img src="${signature.dataUrl}" alt="Signature" />`;
+      }
+      return signatureSvg();
+    }
+
+    function initSignaturePad() {
+      const canvas = $("#signatureCanvas");
+      if (!canvas) return;
+      resizeSignatureCanvas();
+      if (state.signature?.dataUrl) {
+        drawSignatureImage(state.signature.dataUrl);
+        canvas.classList.add("signed");
+      }
+      if (state.signaturePadReady) return;
+      state.signaturePadReady = true;
+      if (window.PointerEvent) {
+        canvas.addEventListener("pointerdown", startSignatureStroke);
+        canvas.addEventListener("pointermove", drawSignatureStroke);
+        canvas.addEventListener("pointerup", endSignatureStroke);
+        canvas.addEventListener("pointerleave", endSignatureStroke);
+        canvas.addEventListener("pointercancel", endSignatureStroke);
+      } else {
+        canvas.addEventListener("touchstart", startSignatureStroke, { passive: false });
+        canvas.addEventListener("touchmove", drawSignatureStroke, { passive: false });
+        canvas.addEventListener("touchend", endSignatureStroke, { passive: false });
+        canvas.addEventListener("touchcancel", endSignatureStroke, { passive: false });
+        canvas.addEventListener("mousedown", startSignatureStroke);
+        canvas.addEventListener("mousemove", drawSignatureStroke);
+        canvas.addEventListener("mouseup", endSignatureStroke);
+        canvas.addEventListener("mouseleave", endSignatureStroke);
+      }
+      window.addEventListener("resize", resizeSignatureCanvas);
+      window.visualViewport?.addEventListener("resize", resizeSignatureCanvas);
+    }
+
+    function resizeSignatureCanvas() {
+      const canvas = $("#signatureCanvas");
+      if (!canvas) return;
+      if (state.signatureDrawing) return;
+      const previousSignature = state.signature?.dataUrl || null;
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      const context = canvas.getContext("2d");
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, rect.width, rect.height);
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.lineWidth = 3.2;
+      context.strokeStyle = "#101828";
+      if (previousSignature) drawSignatureImage(previousSignature);
+    }
+
+    function signaturePoint(event) {
+      const rect = $("#signatureCanvas").getBoundingClientRect();
+      const source = event.touches?.[0] || event.changedTouches?.[0] || event;
+      return {
+        x: source.clientX - rect.left,
+        y: source.clientY - rect.top
+      };
+    }
+
+    function startSignatureStroke(event) {
+      event.preventDefault();
+      const canvas = $("#signatureCanvas");
+      const context = canvas.getContext("2d");
+      const point = signaturePoint(event);
+      state.signatureDrawing = true;
+      state.signatureHasInk = true;
+      state.signature = null;
+      canvas.classList.add("drawing");
+      canvas.classList.remove("signed");
+      context.beginPath();
+      context.moveTo(point.x, point.y);
+      context.arc(point.x, point.y, 1.4, 0, Math.PI * 2);
+      context.fillStyle = "#101828";
+      context.fill();
+      context.beginPath();
+      context.moveTo(point.x, point.y);
+      if (event.pointerId !== undefined) canvas.setPointerCapture?.(event.pointerId);
+    }
+
+    function drawSignatureStroke(event) {
+      if (!state.signatureDrawing) return;
+      event.preventDefault();
+      const context = $("#signatureCanvas").getContext("2d");
+      const point = signaturePoint(event);
+      context.lineTo(point.x, point.y);
+      context.stroke();
+    }
+
+    function endSignatureStroke(event) {
+      if (!state.signatureDrawing) return;
+      event.preventDefault?.();
+      state.signatureDrawing = false;
+      $("#signatureCanvas").classList.remove("drawing");
+      if (event.pointerId !== undefined) event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+
+    function clearSignaturePad() {
+      const canvas = $("#signatureCanvas");
+      if (!canvas) return;
+      state.signature = null;
+      state.signatureHasInk = false;
+      canvas.classList.remove("signed", "drawing");
+      resizeSignatureCanvas();
+      renderActions();
+    }
+
+    function confirmSignature() {
+      if (!state.signatureHasInk && !state.signature?.dataUrl) {
+        showError("signatureError", "Information manquante");
+        markInvalid($("#signatureBox"));
+        return;
+      }
+      const dataUrl = signatureCanvasDataUrl();
+      state.signature = {
+        name: state.driverLastName || currentUser.name,
+        signedAt: new Date().toISOString(),
+        dataUrl
+      };
+      $("#signatureCanvas").classList.add("signed");
+      hideError("signatureError");
+      clearInvalid($("#signatureBox"));
+      renderActions();
+    }
+
+    function signatureCanvasDataUrl() {
+      const source = $("#signatureCanvas");
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = 900;
+      exportCanvas.height = 260;
+      const context = exportCanvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      context.drawImage(source, 0, 0, exportCanvas.width, exportCanvas.height);
+      return exportCanvas.toDataURL("image/jpeg", 0.9);
+    }
+
+    function drawSignatureImage(dataUrl) {
+      const canvas = $("#signatureCanvas");
+      const context = canvas.getContext("2d");
+      const image = new Image();
+      image.onload = () => {
+        context.drawImage(image, 0, 0, canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height);
+      };
+      image.src = dataUrl;
+    }
+
+    function saveInspection() {
+      if (!state.signature) {
+        return;
+      }
+      if (state.type === "departure" && state.photos.length < photoPlan.length) {
+        showError("signatureError", `${photoPlan.length} photos requises.`);
+        return;
+      }
+      const inspection = {
+        id: `inspection_${Date.now()}`,
+        vehicle: selectedVehicle(),
+        type: state.type,
+        driverLastName: state.driverLastName,
+        mileage: Number(state.mileage),
+        fuel: state.fuel,
+        hasIssue: state.hasIssue,
+        issue: state.hasIssue ? {
+          zones: [...state.issueZones],
+          comment: $("#comment").value.trim(),
+          photo: state.issuePhoto
+        } : null,
+        photos: state.photos,
+        assets: cloneAssets(state.assets),
+        departureAssets: cloneAssets(state.departureAssets),
+        returnDepartureId: state.returnDepartureId,
+        returnVehicleChoice: state.type === "return" ? state.returnVehicleChoice : "",
+        phoneUsed: state.phoneUsed,
+        phoneReturnStatus: state.phoneReturnStatus,
+        user: { ...currentUser, name: state.driverLastName || currentUser.name },
+        signature: state.signature,
+        createdAt: new Date().toISOString(),
+        status: "Enregistré"
+      };
+      const inspections = loadInspections();
+      inspections.unshift(inspection);
+      try {
+        saveInspections(inspections);
+      } catch {
+        showError("signatureError", "Stockage plein.");
+        return;
+      }
+      state.lastInspection = inspection;
+      go("confirm");
+    }
+
+    function renderSignatureSummary() {
+      const vehicle = selectedVehicle();
+      const issueText = state.hasIssue ? "Anomalie" : "OK";
+      const photoSummary = state.type === "departure" ? ` · ${photoPlan.length} photos` : "";
+      $("#signatureSummary").innerHTML = `
+        <div class="summary-title">Résumé</div>
+        <div class="summary-row">
+          <span class="summary-label">Chauffeur</span>
+          <span class="summary-value">${escapeHtml(state.driverLastName)}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Véhicule</span>
+          <span class="summary-value">${escapeHtml(vehicle.plate)}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Contrôle</span>
+          <span class="summary-value">${typeLabels[state.type]} · ${escapeHtml(state.mileage)} km</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Carburant</span>
+          <span class="summary-value">${fuelLabels[state.fuel]}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">État</span>
+          <span class="summary-status ${state.hasIssue ? "issue" : ""}">${issueText}${photoSummary}</span>
+        </div>
+        ${state.hasIssue ? `
+          <div class="summary-row">
+            <span class="summary-label">Zones</span>
+            <span class="summary-value">${escapeHtml(issueZonesText())}</span>
+          </div>
+        ` : ""}
+        <div class="summary-row">
+          <span class="summary-label">Carte</span>
+          <span class="summary-value">${escapeHtml(assetSummary("fuelCard"))}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Badge gaz</span>
+          <span class="summary-value">${escapeHtml(assetSummary("gasBadge"))}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Téléphone</span>
+          <span class="summary-value">${escapeHtml(phoneSummary())}</span>
+        </div>
+      `;
+      $("#signatureSummary").classList.add("signature-summary");
+    }
+
+    function assetSummary(kind) {
+      const asset = state.assets[kind] || defaultAsset();
+      if (state.type === "return" && !returnAssetWasGiven(kind)) {
+        return "Pas donné au départ";
+      }
+      return assetLabel(asset.status);
+    }
+
+    function renderConfirm() {
+      const inspection = state.lastInspection;
+      $("#confirmSummary").innerHTML = inspection ? `
+        <span>${escapeHtml(inspection.vehicle.plate)} · ${escapeHtml(inspection.vehicle.model)}</span>
+        <span>${typeLabels[inspection.type]} · ${formatDate(inspection.createdAt)}</span>
+        <span>${inspection.status}</span>
+      ` : "";
+    }
+
+    function renderHistory() {
+      if (!isAdmin()) return;
+      const inspections = filteredInspections();
+      pruneSelectedReports(inspections);
+      renderHistorySelection(inspections);
+      $("#adminReportsSection").style.display = "block";
+
+      if (!inspections.length) {
+        $("#historyList").innerHTML = '<div class="admin-empty">Aucun rapport.</div>';
+        return;
+      }
+
+      $("#historyList").innerHTML = inspections.map((inspection) => {
+        const checked = state.selectedReportIds.includes(inspection.id);
+        const statusText = inspection.hasIssue ? "Problème" : "RAS";
+        const driver = inspection.driverLastName || inspection.user?.name || currentUser.name;
+        const vehicleModel = inspection.vehicle?.model || "Véhicule";
+        const plate = inspection.vehicle?.plate || "-";
+        return `
+          <article class="admin-history-card ${checked ? "selected" : ""}">
+            <div class="admin-report-head">
+              <label class="history-check">
+                <input type="checkbox" data-report-check="${escapeHtml(inspection.id)}" ${checked ? "checked" : ""} />
+                <span class="admin-report-title">${escapeHtml(plate)}</span>
+              </label>
+              <span class="admin-report-status ${inspection.hasIssue ? "issue" : ""}">${statusText}</span>
+            </div>
+            <div class="admin-report-grid">
+              ${reportFieldMarkup("Date", formatReportDate(inspection.createdAt))}
+              ${reportFieldMarkup("Heure", formatReportTime(inspection.createdAt))}
+              ${reportFieldMarkup("Chauffeur", driver)}
+              ${reportFieldMarkup("Type", typeLabels[inspection.type] || "-")}
+              ${reportFieldMarkup("Véhicule", vehicleModel)}
+              ${reportFieldMarkup("Plaque", plate)}
+            </div>
+            <button class="admin-validate" data-download-pdf="${escapeHtml(inspection.id)}" type="button">PDF</button>
+          </article>
+        `;
+      }).join("");
+
+      $$('[data-download-pdf]').forEach((button) => {
+        button.addEventListener("click", () => {
+          const inspection = loadInspections().find((item) => item.id === button.dataset.downloadPdf);
+          if (inspection) downloadReportPdf(inspection);
+        });
+      });
+      $$('[data-report-check]').forEach((input) => {
+        input.addEventListener("change", () => {
+          toggleReportSelection(input.dataset.reportCheck, input.checked);
+          renderHistory();
+        });
+      });
+    }
+
+    function reportFieldMarkup(label, value) {
+      return `
+        <div class="admin-report-field">
+          <span class="admin-report-label">${escapeHtml(label)}</span>
+          <span class="admin-report-value">${escapeHtml(value || "-")}</span>
+        </div>
+      `;
+    }
+
+    function renderHistorySelection(inspections) {
+      const selection = $("#historySelection");
+      const selectedCount = state.selectedReportIds.length;
+      const allVisibleSelected = inspections.length > 0 && inspections.every((inspection) => state.selectedReportIds.includes(inspection.id));
+      selection.innerHTML = `
+        <div class="history-selection-row">
+          <label class="history-check">
+            <input id="selectAllReports" type="checkbox" ${allVisibleSelected ? "checked" : ""} ${inspections.length ? "" : "disabled"} />
+            <span>Tout sélectionner</span>
+          </label>
+          <span class="sub">${selectedCount}</span>
+        </div>
+        <button class="admin-delete" id="deleteSelectedReports" type="button" ${selectedCount ? "" : "disabled"}>Supprimer</button>
+      `;
+      $("#selectAllReports").addEventListener("change", (event) => {
+        toggleAllVisibleReports(inspections, event.target.checked);
+        renderHistory();
+      });
+      $("#deleteSelectedReports").addEventListener("click", deleteSelectedReports);
+    }
+
+    function toggleReportSelection(id, selected) {
+      if (!id) return;
+      const ids = new Set(state.selectedReportIds);
+      if (selected) {
+        ids.add(id);
+      } else {
+        ids.delete(id);
+      }
+      state.selectedReportIds = Array.from(ids);
+    }
+
+    function toggleAllVisibleReports(inspections, selected) {
+      const ids = new Set(state.selectedReportIds);
+      inspections.forEach((inspection) => {
+        if (selected) {
+          ids.add(inspection.id);
+        } else {
+          ids.delete(inspection.id);
+        }
+      });
+      state.selectedReportIds = Array.from(ids);
+    }
+
+    function pruneSelectedReports(visibleInspections = filteredInspections()) {
+      const visibleIds = new Set(visibleInspections.map((inspection) => inspection.id));
+      state.selectedReportIds = state.selectedReportIds.filter((id) => visibleIds.has(id));
+    }
+
+    function deleteSelectedReports() {
+      if (!state.selectedReportIds.length) return;
+      const selectedIds = new Set(state.selectedReportIds);
+      const nextInspections = loadInspections().filter((inspection) => !selectedIds.has(inspection.id));
+      saveInspections(nextInspections);
+      state.selectedReportIds = [];
+      renderHistory();
+    }
+
+    function filteredInspections() {
+      const query = normalizePlate(state.historyQuery);
+      return loadInspections().filter((inspection) => {
+        const haystack = normalizePlate([
+          inspection.vehicle.plate,
+          inspection.vehicle.model,
+          inspection.vehicle.fleetNumber || "",
+          inspection.driverLastName || inspection.user?.name || ""
+        ].join(" "));
+        const date = new Date(inspection.createdAt).toISOString().slice(0, 10);
+        const driver = inspection.user?.name || currentUser.name;
+
+        if (query && !haystack.includes(query)) return false;
+        if (state.historyDriver && driver !== state.historyDriver) return false;
+        if (state.historyType && inspection.type !== state.historyType) return false;
+        if (state.historyDate && date !== state.historyDate) return false;
+        return true;
+      });
+    }
+
+    function renderDriverFilter(inspections) {
+      const selected = state.historyDriver;
+      const drivers = Array.from(new Set(inspections.map((inspection) => inspection.user?.name || currentUser.name))).sort();
+      $("#historyDriverFilter").innerHTML = '<option value="">Tous chauffeurs</option>' + drivers.map((driver) => `
+        <option value="${escapeHtml(driver)}" ${driver === selected ? "selected" : ""}>${escapeHtml(driver)}</option>
+      `).join("");
+    }
+
+    function showReport(inspection) {
+      if (!inspection) return;
+      state.reportReturnScreen = state.screen;
+      $("#app").style.display = "none";
+      document.body.classList.add("report-open");
+      const report = $("#report");
+      report.classList.add("visible");
+      report.innerHTML = `
+        <div class="report-actions">
+          <button class="secondary" data-report-action="close" type="button">Retour</button>
+          <button class="primary" onclick="window.print()" type="button">PDF</button>
+        </div>
+        <div class="report-header">
+          <img class="report-logo" src="./logo-cedre-hd.png" alt="Cèdre" />
+          <div>
+            <h1 class="report-title">Rapport</h1>
+            <p class="hint">${escapeHtml(inspection.vehicle.plate)} · ${escapeHtml(inspection.vehicle.model)}</p>
+          </div>
+        </div>
+        <div class="report-card">
+          <table class="report-table">
+            <tr><th>Reference</th><td>${escapeHtml(inspection.id)}</td></tr>
+            <tr><th>Date</th><td>${formatDate(inspection.createdAt)}</td></tr>
+            <tr><th>Chauffeur</th><td>${escapeHtml(inspection.driverLastName || inspection.user?.name || currentUser.name)}</td></tr>
+            <tr><th>Véhicule</th><td>${escapeHtml(inspection.vehicle.plate)} · ${escapeHtml(inspection.vehicle.model)} · ${escapeHtml(inspection.vehicle.fleetNumber || "")}</td></tr>
+            ${inspection.type === "return" ? `<tr><th>Véhicule retour</th><td>${escapeHtml(returnVehicleChoiceLabel(inspection))}</td></tr>` : ""}
+            <tr><th>Type</th><td>${typeLabels[inspection.type]}</td></tr>
+            <tr><th>Kilométrage</th><td>${inspection.mileage} km</td></tr>
+            <tr><th>Carburant</th><td>${fuelLabels[inspection.fuel]}</td></tr>
+            <tr><th>Téléphone</th><td>${escapeHtml(reportPhoneLine(inspection))}</td></tr>
+            <tr><th>Etat</th><td>${inspection.hasIssue ? "Anomalie" : "RAS"}</td></tr>
+            ${inspection.type === "departure" ? `<tr><th>Photos</th><td>${inspection.photos.length} / ${photoPlan.length}</td></tr>` : ""}
+            <tr><th>Statut</th><td>${escapeHtml(inspection.status)}</td></tr>
+          </table>
+        </div>
+        <div class="report-card">
+          <h2>Cartes / badges</h2>
+          <table class="report-table">
+            ${assetReportRows(inspection)}
+          </table>
+        </div>
+        ${inspection.hasIssue ? `
+          <div class="report-card">
+            <h2>Problème</h2>
+            <p><strong>Zones:</strong> ${escapeHtml(issueZonesText(inspection.issue))}</p>
+            <p><strong>Commentaire:</strong> ${escapeHtml(inspection.issue.comment || "Non précisé")}</p>
+            ${photoPreviewMarkup(inspection.issue.photo)}
+          </div>
+        ` : ""}
+        ${inspection.type === "departure" ? `<div class="report-card">
+          <h2>Photos</h2>
+          ${inspection.photos.map((photo) => photoPreviewMarkup(photo)).join("")}
+        </div>` : ""}
+        <div class="report-card">
+          <h2>Signature</h2>
+          ${signatureMarkup(inspection.signature)}
+          <p>${escapeHtml(inspection.signature.name)} · ${formatDate(inspection.signature.signedAt)}</p>
+        </div>
+      `;
+      report.querySelector('[data-report-action="close"]').addEventListener("click", () => {
+        report.classList.remove("visible");
+        document.body.classList.remove("report-open");
+        $("#app").style.display = "block";
+        go(state.reportReturnScreen === "admin" && isAdmin() ? "admin" : state.lastInspection ? "confirm" : "type");
+      });
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function downloadReportPdf(inspection) {
+      const pdf = buildSimplePdf(reportLines(inspection), inspection.signature?.dataUrl || "");
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `rapport-${fileSafe(inspection.vehicle.plate)}-${inspection.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function reportLines(inspection) {
+      const lines = [
+        "Rapport contrôle véhicule",
+        `Référence: ${inspection.id}`,
+        `Date: ${formatDate(inspection.createdAt)}`,
+        `Chauffeur: ${inspection.driverLastName || inspection.user?.name || currentUser.name}`,
+        `Véhicule: ${inspection.vehicle.plate} - ${inspection.vehicle.model} - ${inspection.vehicle.fleetNumber || ""}`,
+        inspection.type === "return" ? `Véhicule retour: ${returnVehicleChoiceLabel(inspection)}` : "",
+        `Type: ${typeLabels[inspection.type]}`,
+        `Kilométrage: ${inspection.mileage} km`,
+        `Carburant: ${fuelLabels[inspection.fuel]}`,
+        `Téléphone: ${reportPhoneLine(inspection)}`,
+        `Carte carburant: ${assetLine(inspection, "fuelCard")}`,
+        `Badge gaz: ${assetLine(inspection, "gasBadge")}`,
+        `Statut: ${inspection.hasIssue ? "Anomalie" : "RAS"}`,
+        inspection.hasIssue ? `Zones: ${issueZonesText(inspection.issue)}` : "",
+        inspection.hasIssue ? `Commentaire: ${inspection.issue?.comment || "Non précisé"}` : "",
+        `Signature: ${inspection.signature?.name || ""} - ${inspection.signature?.signedAt ? formatDate(inspection.signature.signedAt) : ""}`
+      ];
+      if (inspection.type === "departure") {
+        lines.splice(12, 0, `Photos: ${inspection.photos.length} / ${photoPlan.length}`);
+      }
+      return lines.filter(Boolean);
+    }
+
+    function reportPhoneLine(inspection) {
+      if (inspection.type !== "return") return inspection.phoneUsed || "-";
+      return inspection.phoneUsed
+        ? `${inspection.phoneUsed} - ${assetLabel(inspection.phoneReturnStatus)}`
+        : "Pas donné au départ";
+    }
+
+    function returnVehicleChoiceLabel(inspection) {
+      if (inspection.returnVehicleChoice === "same") return "Véhicule du départ";
+      if (inspection.returnVehicleChoice === "different") return "Véhicule changé";
+      return "Choisi au retour";
+    }
+
+    function assetLine(inspection, kind) {
+      const assets = inspection.assets || defaultAssets();
+      const asset = assets[kind] || defaultAsset();
+      const departureAsset = inspection.departureAssets?.[kind] || defaultAsset();
+      if (inspection.type === "return") {
+        if (normalizeAssetStatus(departureAsset.status) !== "handed") {
+          return "Pas donné au départ";
+        }
+        return [
+          `Départ ${departureAsset.status ? assetLabel(departureAsset.status) : "Pas donné"}`,
+          departureAsset.identifier ? `ID ${departureAsset.identifier}` : "",
+          `Retour ${assetLabel(asset.status)}`,
+          asset.comment ? asset.comment : ""
+        ].filter(Boolean).join(" - ");
+      }
+      return [
+        assetLabel(asset.status),
+        asset.identifier ? `ID ${asset.identifier}` : ""
+      ].filter(Boolean).join(" - ");
+    }
+
+    function buildSimplePdf(lines, signatureDataUrl = "") {
+      const signatureBytes = jpegBytes(signatureDataUrl);
+      const hasSignatureImage = Boolean(signatureBytes);
+      const content = lines.map((line, index) => {
+        const y = 790 - (index * 24);
+        return `BT /F1 12 Tf 50 ${y} Td (${pdfText(line)}) Tj ET`;
+      }).join("\n") + (hasSignatureImage ? "\nq 180 0 0 62 50 70 cm /SigImg Do Q" : "");
+      const resources = hasSignatureImage
+        ? "/Font << /F1 4 0 R >> /XObject << /SigImg 6 0 R >>"
+        : "/Font << /F1 4 0 R >>";
+      const objects = [
+        pdfAscii("<< /Type /Catalog /Pages 2 0 R >>"),
+        pdfAscii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+        pdfAscii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << ${resources} >> /Contents 5 0 R >>`),
+        pdfAscii("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
+        pdfAscii(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`)
+      ];
+      if (signatureBytes) {
+        objects.push([
+          pdfAscii(`<< /Type /XObject /Subtype /Image /Width 900 /Height 260 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${signatureBytes.length} >>\nstream\n`),
+          signatureBytes,
+          pdfAscii("\nendstream")
+        ]);
+      }
+      const chunks = [];
+      let length = 0;
+      const offsets = [0];
+      const addChunk = (chunk) => {
+        chunks.push(chunk);
+        length += chunk.length;
+      };
+      addChunk(pdfAscii("%PDF-1.4\n"));
+      objects.forEach((object, index) => {
+        offsets.push(length);
+        addChunk(pdfAscii(`${index + 1} 0 obj\n`));
+        (Array.isArray(object) ? object : [object]).forEach(addChunk);
+        addChunk(pdfAscii("\nendobj\n"));
+      });
+      const xref = length;
+      addChunk(pdfAscii(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`));
+      offsets.slice(1).forEach((offset) => {
+        addChunk(pdfAscii(`${String(offset).padStart(10, "0")} 00000 n \n`));
+      });
+      addChunk(pdfAscii(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+      return concatPdfChunks(chunks, length);
+    }
+
+    function jpegBytes(dataUrl) {
+      const match = /^data:image\/jpeg;base64,(.+)$/i.exec(dataUrl || "");
+      if (!match) return null;
+      const binary = atob(match[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return bytes;
+    }
+
+    function pdfAscii(value) {
+      const bytes = new Uint8Array(value.length);
+      for (let index = 0; index < value.length; index += 1) {
+        bytes[index] = value.charCodeAt(index) & 0xff;
+      }
+      return bytes;
+    }
+
+    function concatPdfChunks(chunks, totalLength) {
+      const output = new Uint8Array(totalLength);
+      let offset = 0;
+      chunks.forEach((chunk) => {
+        output.set(chunk, offset);
+        offset += chunk.length;
+      });
+      return output;
+    }
+
+    function pdfText(value) {
+      return String(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\x20-\x7E]/g, " ")
+        .replace(/\\/g, "\\\\")
+        .replace(/\(/g, "\\(")
+        .replace(/\)/g, "\\)");
+    }
+
+    function fileSafe(value) {
+      return normalizePlate(value) || "rapport";
+    }
+
+    function resetFlow() {
+      state.screen = "type";
+      state.vehicleId = null;
+      state.type = null;
+      state.driverLastName = "";
+      state.mileage = "48250";
+      state.fuel = "half";
+      state.hasIssue = false;
+      state.issueZones = [];
+      state.issuePhoto = null;
+      state.comment = "";
+      state.photos = [];
+      state.assets = defaultAssets();
+      state.departureAssets = defaultAssets();
+      state.returnDepartureId = "";
+      state.returnVehicleChoice = "";
+      state.phoneUsed = "";
+      state.phoneReturnStatus = "";
+      state.activePhotoIndex = 0;
+      state.signature = null;
+      state.signatureHasInk = false;
+      state.lastInspection = null;
+      state.vehicleQuery = "";
+      $("#mileage").value = "48250";
+      $("#vehicleSearch").value = "";
+      $("#comment").value = "";
+      $("#driverCard").innerHTML = "";
+      $("#assetsList").innerHTML = "";
+      $("#problemPhotoPreview").classList.remove("active");
+      $("#photoPreview").classList.remove("active");
+      $("#photoPreview").innerHTML = "";
+      $("#signatureCanvas").classList.remove("signed", "drawing");
+      clearSignaturePad();
+      setSelected(".fuel button", document.querySelector('[data-fuel="half"]'));
+      $("[data-type].selected")?.classList.remove("selected");
+      renderZones();
+      go("type");
+    }
+
+    function loadInspections() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveInspections(inspections) {
+      localStorage.setItem(storageKey, JSON.stringify(inspections));
+    }
+
+    function selectedVehicle() {
+      return vehicles.find((vehicle) => vehicle.id === state.vehicleId) || vehicles[0];
+    }
+
+    function latestDepartureForReturn(vehicleId = state.vehicleId, driverLastName = state.driverLastName) {
+      const driverKey = normalizeName(driverLastName);
+      const inspections = loadInspections();
+      const departures = inspections
+        .filter((inspection) => (
+          inspection.type === "departure" &&
+          (!vehicleId || inspection.vehicle?.id === vehicleId) &&
+          normalizeName(inspection.driverLastName || inspection.user?.name || "") === driverKey
+        ))
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return departures.find((departure) => !hasReturnAfterDeparture(departure, inspections)) || departures[0] || null;
+    }
+
+    function hasReturnAfterDeparture(departure, inspections) {
+      const departureDate = new Date(departure.createdAt).getTime();
+      const driverKey = normalizeName(departure.driverLastName || departure.user?.name || "");
+      return inspections.some((inspection) => (
+        inspection.type === "return" &&
+        (inspection.returnDepartureId === departure.id || inspection.vehicle?.id === departure.vehicle?.id) &&
+        normalizeName(inspection.driverLastName || inspection.user?.name || "") === driverKey &&
+        new Date(inspection.createdAt).getTime() > departureDate
+      ));
+    }
+
+    function preloadReturnFromDeparture() {
+      resetReturnPrefill();
+      const departure = latestDepartureForReturn(null, state.driverLastName);
+      if (!departure) {
+        state.returnVehicleChoice = "manual";
+        return;
+      }
+      state.returnDepartureId = departure.id;
+      state.vehicleId = departure.vehicle.id;
+      state.returnVehicleChoice = "";
+      state.phoneUsed = departure.phoneUsed || "";
+      state.departureAssets = cloneAssets(departure.assets || defaultAssets());
+      state.assets = defaultAssets();
+      applyReturnNotGivenStatuses();
+    }
+
+    function resetReturnPrefill() {
+      state.returnDepartureId = "";
+      state.returnVehicleChoice = "";
+      state.vehicleId = null;
+      state.vehicleQuery = "";
+      state.phoneUsed = "";
+      state.phoneReturnStatus = "";
+      state.departureAssets = defaultAssets();
+      state.assets = defaultAssets();
+      const vehicleSearch = $("#vehicleSearch");
+      if (vehicleSearch) vehicleSearch.value = "";
+    }
+
+    function returnDeparture() {
+      const inspections = loadInspections();
+      return inspections.find((inspection) => inspection.id === state.returnDepartureId) || latestDepartureForReturn(null, state.driverLastName);
+    }
+
+    function syncReturnContextFromDeparture() {
+      if (state.type !== "return") return;
+      const departure = returnDeparture();
+      if (!departure) return;
+      state.returnDepartureId = departure.id;
+      state.phoneUsed = departure.phoneUsed || state.phoneUsed;
+      state.departureAssets = cloneAssets(departure.assets || defaultAssets());
+      applyReturnNotGivenStatuses();
+    }
+
+    function searchVehicles(query) {
+      const startsWith = [];
+      const digitsOnly = /^\d+$/.test(query);
+
+      vehicles.forEach((vehicle) => {
+        const plate = normalizePlate(vehicle.plate);
+        const plateDigits = plate.replace(/\D/g, "");
+        if (digitsOnly && plateDigits.includes(query)) {
+          startsWith.push(vehicle);
+          return;
+        }
+        if (plate.startsWith(query)) {
+          startsWith.push(vehicle);
+        }
+      });
+
+      return startsWith;
+    }
+
+    function normalizePlate(value) {
+      return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function normalizeName(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+
+    function setSelected(selector, active) {
+      $$(selector).forEach((item) => item.classList.remove("selected"));
+      active.classList.add("selected");
+    }
+
+    function showError(id, text) {
+      const element = document.getElementById(id);
+      element.textContent = text;
+      element.classList.add("show");
+      scrollFieldIntoView(element);
+    }
+
+    function hideError(id) {
+      document.getElementById(id).classList.remove("show");
+    }
+
+    function markInvalid(element) {
+      if (!element) return;
+      element.classList.remove("field-invalid");
+      void element.offsetWidth;
+      element.classList.add("field-invalid");
+      setTimeout(() => element.classList.remove("field-invalid"), 900);
+    }
+
+    function clearInvalid(element) {
+      element?.classList.remove("field-invalid");
+    }
+
+    function formatDate(value) {
+      return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short"
+      }).format(new Date(value));
+    }
+
+    function formatReportDate(value) {
+      return new Intl.DateTimeFormat("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "2-digit"
+      }).format(new Date(value));
+    }
+
+    function formatReportTime(value) {
+      return new Intl.DateTimeFormat("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(value));
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function vehiclePhotoSvg(label) {
+      return `
+        <svg viewBox="0 0 420 236" aria-label="${escapeHtml(label)}">
+          <rect width="420" height="236" rx="8" fill="#f2f4f7"></rect>
+          <rect x="54" y="86" width="312" height="72" rx="18" fill="#096b5b"></rect>
+          <rect x="124" y="48" width="132" height="52" rx="12" fill="#dcfae6"></rect>
+          <circle cx="134" cy="172" r="24" fill="#101828"></circle>
+          <circle cx="286" cy="172" r="24" fill="#101828"></circle>
+          <text x="210" y="218" text-anchor="middle" font-family="Arial" font-size="18" font-weight="700" fill="#101828">${escapeHtml(label)}</text>
+        </svg>
+      `;
+    }
+
+    function signatureSvg() {
+      return `
+        <svg viewBox="0 0 420 150" aria-label="Signature">
+          <rect width="420" height="150" rx="8" fill="#ffffff"></rect>
+          <path d="M34 92 C82 34, 120 130, 166 76 S244 58, 272 96 S342 118, 386 48" fill="none" stroke="#101828" stroke-width="7" stroke-linecap="round"></path>
+          <text x="34" y="130" font-family="Arial" font-size="18" font-weight="700" fill="#667085">Alex Martin</text>
+        </svg>
+      `;
+    }
+
+    init();
+  </script>
+</body>
+</html>
